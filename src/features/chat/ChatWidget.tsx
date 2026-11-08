@@ -7,7 +7,7 @@ import { WhatsappButton } from '../../components/ui/WhatsappButton'
 import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
 import { useBackdropTone } from '../../hooks/useBackdropTone'
 import { ApiError, apiFetch } from '../../lib/api'
-import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, parseBody, parseProductRows, predictChips, type ProductRow, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
+import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseProductRows, predictChips, type ProductRow, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
 import { ChatBody } from './ChatBody'
 import { ChatChips } from './ChatChips'
 import { OrderCard } from './OrderCard'
@@ -26,7 +26,14 @@ const GREETING: ChatMessage = {
   createdAt: '',
 }
 
-const QUICK_REPLIES = [guideChip('catalogo'), 'Quiero hacer un pedido', 'Pedido para mi empresa']
+// Al empezar, el cliente marca para qué busca su tabla (1, 2 o 3) en lugar de escribirlo (pedido del equipo, 2026-11-07).
+// Se envía una frase completa para que no se confunda con el nombre que pide el saludo.
+const START_OPTIONS: NumberedOption[] = [
+  { n: '1', text: 'Para mi casa', value: 'Busco una tabla para mi casa' },
+  { n: '2', text: 'Para mi trabajo', value: 'Busco una tabla para mi trabajo' },
+  { n: '3', text: 'Para mi empresa', value: 'Busco tablas para mi empresa' },
+]
+const QUICK_REPLIES = [...optionChips(START_OPTIONS), guideChip('catalogo')]
 const YES_NO = ['Sí', 'No']
 const PAYMENT_CHOICES = [CHOICE_YAPE_PLIN, CHOICE_DEPOSIT]
 const ADD_MORE_CHIP = { label: 'Agregar otra tabla', value: 'Agregar otra tabla' }
@@ -163,7 +170,8 @@ export function ChatWidget() {
 
   async function submit(event?: FormEvent, preset?: string) {
     event?.preventDefault()
-    const message = (preset ?? text).trim()
+    // Escribir solo el número de una opción («2») equivale a tocarla.
+    const message = preset === undefined ? resolveNumberReply(text.trim(), numbered) : preset.trim()
     if (!message || sending) return
     // Tras cancelar o terminar una operación, «Hola» o un botón empiezan otra conversación (queda aparte en el panel).
     let shown = messages
@@ -329,6 +337,8 @@ export function ChatWidget() {
   const awaitingProof = !uploading && !!last && last.role !== 'customer' && last.body.includes(PROOF_BUTTON_LABEL)
   // La pregunta de los modelos se contesta en la tarjeta del pedido (modelo, cantidad y grabado), no con botones.
   const orderRows = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
+  // Opciones numeradas a la vista: las del inicio o las que Teca acaba de ofrecer (fuera del pedido paso a paso).
+  const numbered = !last ? START_OPTIONS : last.role !== 'customer' && !inFlow && !orderRows ? numberedOptions(last.body) : []
   const chips = pending || uploading || awaitingProof || orderRows
     ? []
     : !last
@@ -342,6 +352,8 @@ export function ChatWidget() {
         ? flowChips(last.body)!
         : last.role !== 'customer' && last.body.includes('(sí/no)')
         ? YES_NO
+        : numbered.length > 0
+        ? optionChips(numbered)
         : last.role !== 'customer' && !inFlow
           ? predictChips(messages)
           : []

@@ -853,7 +853,7 @@ describe('«Hola, me llamo Hugo» como primer mensaje', () => {
     const res = await app.request('/api/chat/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: TOKEN, message: 'Hola, me llamo Hugo.', greeted: true }) }, { APP_ENV: 'development' } as Env)
     const body = (await res.json()) as ChatResponse
     const reply = body.messages.at(-1)!.body
-    expect(reply).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿buscas una tabla para tu casa, para regalar o para tu negocio? Con gusto te ayudo con precios, plazos, grabado o tu pedido.')
+    expect(reply).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
     expect(reply).not.toMatch(/Soy Teca/)
     expect(body.status).toBe('open')
     expect([...conversations.values()]).toHaveLength(1)

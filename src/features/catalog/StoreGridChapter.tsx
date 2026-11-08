@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogProduct } from '../../../shared/api/contracts'
 import { Container } from '../../components/ui/Container'
+import { Lightbox, ZoomButton, type LightboxImage } from '../../components/ui/Lightbox'
 import { modelPhotos } from '../../content/model-photos'
 import { startOrder } from '../chat/open-chat'
 import { formatPrice, toOrderModel } from './catalog-format'
@@ -27,6 +28,8 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
   // Las tarjetas entran cuando la cuadrícula llega a la pantalla, y otra vez al cambiar de colección.
   const gridRef = useRef<HTMLDivElement>(null)
   const [seen, setSeen] = useState(false)
+  // Visor de fotos en grande: la tabla con comida y, si existe, la misma tabla sola.
+  const [viewer, setViewer] = useState<{ images: LightboxImage[]; index: number } | null>(null)
   useEffect(() => {
     const grid = gridRef.current
     if (!grid || seen) return
@@ -65,7 +68,7 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
             const from = fromPrice(product.variants.map((v) => v.price))
             const sizes = product.variants.length
             return (
-              <li key={product.id} className="group animate-card-in" style={{ animationDelay: `${i * 110}ms` }}>
+              <li key={product.id} className="group relative animate-card-in" style={{ animationDelay: `${i * 110}ms` }}>
                 <button type="button" onClick={() => startOrder(product.variants.map((variant) => toOrderModel(product, variant)))} className="block w-full text-left">
                   <div className="aspect-square animate-photo-in overflow-hidden bg-beige/50" style={{ animationDelay: `${i * 110 + 80}ms` }}>
                     {photo ? (
@@ -97,12 +100,28 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                     Pedir por chat
                   </span>
                 </button>
+                {photo && (
+                  <ZoomButton
+                    label={`Ver en grande las fotos de ${product.name}`}
+                    className="absolute top-3 right-3 z-10"
+                    onClick={() =>
+                      setViewer({
+                        index: 0,
+                        images: [
+                          { src: photo.src, alt: photo.alt, caption: `${product.name} · servida` },
+                          ...(photo.bare ? [{ src: photo.bare.src, alt: `Tabla ${product.name} sola, sin comida`, caption: `${product.name} · la tabla sola` }] : []),
+                        ],
+                      })
+                    }
+                  />
+                )}
               </li>
             )
           })}
         </ul>
         </div>
       </Container>
+      {viewer && <Lightbox images={viewer.images} index={viewer.index} onIndex={(index) => setViewer({ ...viewer, index })} onClose={() => setViewer(null)} />}
     </section>
   )
 }

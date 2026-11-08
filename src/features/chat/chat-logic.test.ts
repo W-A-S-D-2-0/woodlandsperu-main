@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../../shared/api/chat'
 import { chatToken } from '../../../shared/api/chat'
-import { createChatToken, lastMessageId, loadChatToken, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips } from './chat-logic'
+import { createChatToken, lastMessageId, loadChatToken, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply } from './chat-logic'
 
 const msg = (id: number, body = 'x'): ChatMessage => ({ id, role: 'customer', body, createdAt: '2026-10-17T10:00:00Z' })
 
@@ -342,5 +342,34 @@ describe('predictChips', () => {
 
   it('sin tildes ni mayúsculas igual reconoce la intención de compra', () => {
     expect(predictChips(said('QUISIERA COTIZACIÓN'))[0]).toMatchObject({ value: 'Quiero hacer un pedido' })
+  })
+})
+
+describe('opciones numeradas', () => {
+  const body = '¡Con gusto te ayudo! ¿Para qué la quieres?\n1. Para mi casa\n2. Para mi trabajo\n3. **Para mi empresa**.\nMarca el número.'
+
+  it('reconoce las opciones seguidas desde el 1', () => {
+    expect(numberedOptions(body)).toEqual([
+      { n: '1', text: 'Para mi casa' },
+      { n: '2', text: 'Para mi trabajo' },
+      { n: '3', text: 'Para mi empresa' },
+    ])
+  })
+
+  it('no inventa opciones con una sola línea o si no empiezan en 1', () => {
+    expect(numberedOptions('1. Solo una')).toEqual([])
+    expect(numberedOptions('2. Dos\n3. Tres')).toEqual([])
+  })
+
+  it('arma botones con el número y envía el texto', () => {
+    expect(optionChips(numberedOptions(body))[1]).toEqual({ label: '2 · Para mi trabajo', value: 'Para mi trabajo' })
+  })
+
+  it('cambia el número escrito por el texto de la opción', () => {
+    const options = numberedOptions(body)
+    expect(resolveNumberReply('3', options)).toBe('Para mi empresa')
+    expect(resolveNumberReply(' 1. ', options)).toBe('Para mi casa')
+    expect(resolveNumberReply('4', options)).toBe('4')
+    expect(resolveNumberReply('quiero dos', options)).toBe('quiero dos')
   })
 })

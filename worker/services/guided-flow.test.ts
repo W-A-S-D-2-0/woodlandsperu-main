@@ -355,8 +355,8 @@ describe('saludo junto con el nombre', () => {
 
   it('Teca devuelve el saludo y usa el nombre', () => {
     const greeting = { role: 'assistant' as const, body: '¡Hola! Soy Teca. Para empezar, ¿cómo te llamas?' }
-    expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola, me llamo Hugo.' }])).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿buscas una tabla para tu casa, para regalar o para tu negocio? Con gusto te ayudo con precios, plazos, grabado o tu pedido.')
-    expect(greetingNameReply([greeting, { role: 'customer', body: 'Ana' }])).toBe('¡Qué gusto conocerte, Ana! Cuéntame, ¿buscas una tabla para tu casa, para regalar o para tu negocio? Con gusto te ayudo con precios, plazos, grabado o tu pedido.')
+    expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola, me llamo Hugo.' }])).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
+    expect(greetingNameReply([greeting, { role: 'customer', body: 'Ana' }])).toBe('¡Qué gusto conocerte, Ana! Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
     expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola' }])).toBe('¡Hola! Qué gusto saludarte. Para empezar, ¿cómo te llamas?')
     expect(greetingNameReply([greeting, { role: 'customer', body: 'Gracias' }])).toBeNull()
   })

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Container } from '../../../components/ui/Container'
+import { Lightbox } from '../../../components/ui/Lightbox'
 import { openChat } from '../../chat/open-chat'
 
 interface GalleryPhoto {
@@ -25,6 +27,8 @@ const photos: GalleryPhoto[] = [
  * Todo se pide por el chat; el precio corporativo lo arma el equipo según volumen y personalización.
  */
 export function CorporateGalleryChapter() {
+  // Foto abierta en el visor (índice en `photos`), o null.
+  const [open, setOpen] = useState<number | null>(null)
   return (
     <section className="bg-marfil py-16 text-carbon sm:py-24" aria-labelledby="corporate-title">
       <Container>
@@ -39,6 +43,7 @@ export function CorporateGalleryChapter() {
         <ul className="mt-12 grid auto-rows-[minmax(11rem,1fr)] grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[16rem] lg:grid-cols-5">
           {photos.map((photo, i) => (
             <li key={photo.src} className={`group animate-card-in overflow-hidden bg-beige/50 ${photo.cell}`} style={{ animationDelay: `${i * 90}ms` }}>
+              <button type="button" aria-label={`Ver en grande: ${photo.alt}`} onClick={() => setOpen(i)} className="block h-full w-full cursor-zoom-in">
               <img
                 src={photo.src}
                 alt={photo.alt}
@@ -48,6 +53,7 @@ export function CorporateGalleryChapter() {
                 decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 ease-suave group-hover:scale-105"
               />
+              </button>
             </li>
           ))}
         </ul>
@@ -69,6 +75,7 @@ export function CorporateGalleryChapter() {
           </button>
         </div>
       </Container>
+      {open !== null && <Lightbox images={photos.map(({ src, alt }) => ({ src, alt, caption: alt }))} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </section>
   )
 }

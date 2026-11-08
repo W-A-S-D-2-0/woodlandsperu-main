@@ -367,3 +367,37 @@ export function orderCardMessage(row: Pick<ProductRow, 'product' | 'variant'>, q
   const text = engraving?.replace(/[«»"“”\n\r]/g, ' ').replace(/\s+/g, ' ').trim()
   return `Quiero ${quantity} ${quantity === 1 ? 'unidad' : 'unidades'} de ${model}. ${text ? `Grabado: «${text}»` : 'Sin grabado.'}`
 }
+
+/** Una opción numerada que Teca ofrece al cliente: «1. Para mi casa». */
+export interface NumberedOption {
+  n: string
+  text: string
+  /** Lo que se envía al elegirla, si no es el mismo texto. */
+  value?: string
+}
+
+/**
+ * Opciones numeradas de un mensaje de Teca (pedido del equipo, 2026-11-07: «marcar el número, no escribir todo»).
+ * Se reconocen líneas «1. Texto» o «1) Texto» seguidas, empezando en 1, de 2 a 6 opciones cortas.
+ */
+export function numberedOptions(body: string): NumberedOption[] {
+  const found = [...body.matchAll(/^\s*(\d)[.)]\s+(.{2,70}?)\s*$/gm)].map((m) => ({ n: m[1]!, text: m[2]!.replace(/\*\*/g, '').replace(/[.:;,]+$/, '').trim() }))
+  const options: NumberedOption[] = []
+  for (const option of found) {
+    if (Number(option.n) !== options.length + 1) break
+    options.push(option)
+  }
+  return options.length >= 2 && options.length <= 6 ? options : []
+}
+
+/** Botones para las opciones numeradas: muestran «1 · Texto» y envían el texto completo. */
+export function optionChips(options: NumberedOption[]): Chip[] {
+  return options.map((o) => ({ label: `${o.n} · ${o.text}`, value: o.value ?? o.text }))
+}
+
+/** Si el cliente escribe solo el número de una opción («2»), se envía el texto de esa opción. */
+export function resolveNumberReply(message: string, options: NumberedOption[]): string {
+  const n = message.trim().replace(/[.)]$/, '')
+  const option = options.find((o) => o.n === n)
+  return option ? (option.value ?? option.text) : message
+}

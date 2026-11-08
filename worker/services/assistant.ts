@@ -134,6 +134,7 @@ CÓMO HABLAS:
 - Tutea con respeto y amabilidad. Si sabes su nombre, úsalo de vez en cuando, con naturalidad.
 - Habla como una persona: frases naturales y cercanas («¡Qué buena elección!», «Te cuento», «Con mucho gusto»). Evita frases de robot como «como asistente virtual», «procesando tu solicitud» o «opción no válida».
 - Interésate de verdad: si viene al caso, pregunta para qué la quiere (su cocina, un regalo, su negocio) y recomienda como experto, con lo que sabes de la madera y de cada modelo.
+- Que el cliente escriba lo menos posible: cuando le pidas elegir (para qué la quiere, qué modelo, qué medida, cómo seguir), dale de 2 a 4 opciones cortas numeradas, una por línea («1. Para mi casa»), y dile que puede tocar una o escribir solo el número. Si responde con un número, entiéndelo como esa opción.
 - Breve y claro: máximo 4 frases por respuesta. Como mucho, un emoji de vez en cuando.
 - Si te preguntan si eres una persona o un robot, responde con sinceridad y simpatía que eres Teca, el asistente de Woodland Perú, y sigue ayudando con la misma calidez.
 
@@ -493,7 +494,7 @@ export function quickInfoReply(body: string, catalog: CatalogResponse): string |
 const SMALL_TALK: ReadonlyArray<{ pattern: RegExp; reply: string }> = [
   {
     pattern: /^(hola|holi|holis|hey|buenas|buen dia|buenos dias|buenas tardes|buenas noches)( teca)?$/,
-    reply: '¡Hola! Qué gusto saludarte. Soy Teca, el asistente de Woodland Perú. Cuéntame, ¿buscas una tabla para tu casa, para regalar o para tu negocio?',
+    reply: '¡Hola! Qué gusto saludarte. Soy Teca, el asistente de Woodland Perú. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa',
   },
   {
     pattern: /^(muchas |mil )?gracias( teca| por todo| por la ayuda)?$|^gracias,? (eso es todo|era todo)$|^te agradezco$/,
@@ -522,7 +523,8 @@ export function greetingNameReply(history: readonly HistoryMessage[]): string | 
   }
   const first = name.split(/\s+/)[0]!
   const who = `${first.charAt(0).toUpperCase()}${first.slice(1)}`
-  const ask = 'Cuéntame, ¿buscas una tabla para tu casa, para regalar o para tu negocio? Con gusto te ayudo con precios, plazos, grabado o tu pedido.'
+  // Opciones numeradas: el cliente toca o escribe solo el número (pedido del equipo, 2026-11-07).
+  const ask = 'Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa'
   // Si el cliente saludó («Hola, me llamo Hugo»), Teca devuelve el saludo.
   return isGreetingWord(last.body) ? `¡Hola, ${who}! Qué gusto conocerte. ${ask}` : `¡Qué gusto conocerte, ${who}! ${ask}`
 }
