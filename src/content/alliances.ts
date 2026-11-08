@@ -21,7 +21,7 @@ export interface Ally {
 
 export const alliancesContent = {
   eyebrow: 'Alianzas',
-  title: 'Quienes trabajan con Woodland',
+  title: 'Quiénes trabajan con Woodland',
   intro: 'Empresas, restaurantes y parrilleros que llevan nuestras tablas a su mesa y a su marca.',
   logosNote: 'Los logos pertenecen a sus respectivas marcas.',
   groups: [

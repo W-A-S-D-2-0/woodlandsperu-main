@@ -5,17 +5,17 @@ import { openChat } from '../chat/open-chat'
 import { defaultCorporate, validateLogoFile, type CorporateValues } from './logo-logic'
 
 const inputClass =
-  'min-h-11 w-full rounded-lg border border-beige/25 bg-nogal/70 px-3 text-base text-marfil placeholder:text-beige/50 focus-visible:border-marfil'
+  'min-h-12 w-full rounded-lg border border-linea bg-white px-4 text-base text-carbon placeholder:text-carbon-600/60 focus-visible:border-carbon'
 
 function Labeled({ label, hint, children }: { label: string; hint?: string; children: (id: string) => React.ReactNode }) {
   const id = useId()
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-marfil">
+      <label htmlFor={id} className="text-sm font-semibold text-carbon">
         {label}
       </label>
       {children(id)}
-      {hint && <p className="text-xs text-beige/75">{hint}</p>}
+      {hint && <p className="text-xs text-carbon-600">{hint}</p>}
     </div>
   )
 }
@@ -58,16 +58,19 @@ export function LogoChapter() {
   }
 
   return (
-    <div ref={sectionRef} className="chapter text-beige">
+    <div ref={sectionRef} className="chapter text-carbon">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         {/* La tabla con el logo grabado: se inclina y brilla con el puntero. */}
-        <div className="sticky top-16 z-20 -mx-5 bg-nogal-800/95 px-5 pt-2 pb-3 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none [perspective:1100px]">
+        <div className="sticky top-16 z-20 -mx-5 bg-marfil/95 px-5 pt-2 pb-3 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none [perspective:1100px]">
+          <div className="rounded-lg bg-[radial-gradient(circle_at_50%_35%,var(--color-marfil),var(--color-beige)_75%)] p-4 shadow-[0_30px_60px_-40px_rgb(43_33_24/0.55)] ring-1 ring-linea sm:p-8">
           <div
             role="img"
             aria-label={logoUrl ? `Vista previa de la tabla con tu logo (${values.logoName})` : 'Vista previa de la tabla, aún sin logo'}
             className="board tilt relative mx-auto aspect-[3/2] max-h-[34dvh] w-full overflow-hidden rounded-2xl lg:max-h-none"
             style={boardImage ? { backgroundImage: `url(${boardImage.src})`, backgroundSize: 'cover' } : undefined}
           >
+            {/* El mismo tono de teca que en «Para ti». */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-ambar/40 mix-blend-multiply" />
             {logoUrl ? (
               <img
                 src={logoUrl}
@@ -76,27 +79,28 @@ export function LogoChapter() {
                 style={{ width: `${scale}%` }}
               />
             ) : (
-              <p className="absolute inset-0 grid place-items-center px-6 text-center font-display text-[clamp(1rem,5cqw,1.75rem)] text-carbon/45">
+              <p className="absolute inset-0 grid place-items-center px-6 text-center font-display text-[clamp(1rem,5cqw,1.75rem)] text-carbon/75 mix-blend-multiply">
                 Sube tu logo y míralo grabado
               </p>
             )}
             <span aria-hidden="true" className="sheen pointer-events-none absolute inset-0" />
           </div>
-          <p className="mt-3 hidden text-xs text-beige/70 lg:block">
+          </div>
+          <p className="mt-3 hidden text-center text-xs text-carbon-600 lg:block">
             Vista de referencia. El grabado final lo confirma nuestro equipo con tu archivo original, que te pediremos al confirmar tu pedido.
           </p>
         </div>
 
         <div className="grid gap-6">
           <div>
-            <p className="text-xs font-semibold tracking-[0.22em] text-beige/80 uppercase">Para empresas</p>
-            <h2 id="logo-title" className="title-script mt-4 text-4xl leading-tight text-marfil sm:text-5xl">
+            <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Para empresas</p>
+            <h2 id="logo-title" className="title-script mt-4 text-4xl leading-tight text-carbon sm:text-5xl">
               Tablas con el logo de tu empresa.
             </h2>
-            <ul className="mt-5 grid gap-3 text-beige/85">
+            <ul className="mt-5 grid gap-3 text-carbon-600">
               {[restaurants, companies].map((item) => (
                 <li key={item?.title}>
-                  <strong className="font-semibold text-marfil">{item?.title}.</strong> {item?.body}
+                  <strong className="font-semibold text-carbon">{item?.title}.</strong> {item?.body}
                 </li>
               ))}
             </ul>
@@ -109,18 +113,18 @@ export function LogoChapter() {
                 type="file"
                 accept="image/png,image/jpeg,image/svg+xml,image/webp"
                 onChange={onFile}
-                className={`${inputClass} py-2 file:mr-4 file:min-h-8 file:rounded-full file:border-0 file:bg-marfil file:px-4 file:text-sm file:font-semibold file:text-nogal`}
+                className={`${inputClass} py-2 file:mr-4 file:min-h-8 file:rounded-md file:border-0 file:bg-carbon file:px-4 file:text-xs file:font-semibold file:tracking-[0.14em] file:text-marfil file:uppercase`}
               />
             )}
           </Labeled>
           {error && (
-            <p role="alert" className="text-sm font-medium text-marfil">
+            <p role="alert" className="text-sm font-semibold text-alerta">
               {error}
             </p>
           )}
           {logoUrl && (
             <Labeled label="Tamaño del logo en la vista previa">
-              {(id) => <input id={id} type="range" min={20} max={70} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="min-h-11 w-full accent-marfil" />}
+              {(id) => <input id={id} type="range" min={20} max={70} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="min-h-11 w-full accent-carbon" />}
             </Labeled>
           )}
 
@@ -151,7 +155,7 @@ export function LogoChapter() {
             <button
               type="button"
               onClick={order}
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-marfil px-7 text-sm font-semibold text-nogal transition-colors hover:bg-beige"
+              className="inline-flex min-h-12 items-center justify-center rounded-md px-7 text-xs font-semibold tracking-[0.18em] uppercase transition-colors bg-carbon text-marfil hover:bg-nogal"
             >
               Hacer el pedido por el chat
             </button>

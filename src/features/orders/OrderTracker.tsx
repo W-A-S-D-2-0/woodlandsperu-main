@@ -53,7 +53,7 @@ export function OrderTracker({ onResult }: { onResult: (order: OrderStatusRespon
   }
 
   return (
-    <div className="rounded-2xl border border-linea bg-white/80 p-6 sm:p-7">
+    <div className="rounded-lg border border-linea bg-white/80 p-6 sm:p-7">
       <h3 className="text-2xl">Consulta tu pedido</h3>
       <p className="mt-2 text-sm text-carbon-600">Escribe tu código y el correo o teléfono con el que hiciste el pedido.</p>
 
@@ -81,7 +81,7 @@ export function OrderTracker({ onResult }: { onResult: (order: OrderStatusRespon
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-nogal px-6 text-sm font-semibold text-marfil transition-colors hover:bg-nogal-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-12 items-center justify-center rounded-md px-7 text-xs font-semibold tracking-[0.18em] uppercase transition-colors bg-carbon text-marfil hover:bg-nogal disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? 'Consultando…' : 'Ver estado'}
           </button>

@@ -45,16 +45,16 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
         <h2 id="catalog-pan-title" className="title-script mt-3 text-center text-4xl sm:text-5xl">
           Nuestras tablas de teca
         </h2>
-        <p className="mt-3 text-center text-[11px] font-semibold tracking-[0.28em] text-carbon-600 uppercase">Piezas con origen peruano</p>
+        <p className="mt-3 text-center text-xs font-semibold tracking-[0.28em] text-carbon-600 uppercase sm:text-[13px]">Piezas con origen peruano</p>
         {collections.length > 1 && (
-          <div role="group" aria-label="Colección" className="mt-8 flex flex-wrap justify-center gap-2">
+          <div role="group" aria-label="Colección" className="-mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
             {collections.map(([slug, name]) => (
               <button
                 key={slug}
                 type="button"
                 aria-pressed={slug === active}
                 onClick={() => setChosen(slug)}
-                className={`min-h-11 border px-5 text-xs font-semibold tracking-[0.16em] uppercase transition-colors ${slug === active ? 'border-carbon bg-carbon text-marfil' : 'border-carbon/30 text-carbon hover:border-carbon'}`}
+                className={`min-h-11 shrink-0 rounded-md border px-5 text-xs font-semibold tracking-[0.16em] whitespace-nowrap uppercase transition-colors ${slug === active ? 'border-carbon bg-carbon text-marfil' : 'border-carbon/30 text-carbon hover:border-carbon'}`}
               >
                 {name.replace('Colección ', '')}
               </button>
@@ -62,7 +62,7 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
           </div>
         )}
         <div ref={gridRef}>
-        <ul key={seen ? active : 'waiting'} className={`mt-12 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-3 ${seen ? '' : 'opacity-0'}`}>
+        <ul key={seen ? active : 'waiting'} className={`mt-12 grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 ${seen ? '' : 'opacity-0'}`}>
           {shown.map((product, i) => {
             const photo = modelPhotos[product.slug]
             const from = fromPrice(product.variants.map((v) => v.price))
@@ -70,7 +70,7 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
             return (
               <li key={product.id} className="group relative animate-card-in" style={{ animationDelay: `${i * 110}ms` }}>
                 <button type="button" onClick={() => startOrder(product.variants.map((variant) => toOrderModel(product, variant)))} className="block w-full text-left">
-                  <div className="aspect-square animate-photo-in overflow-hidden bg-beige/50" style={{ animationDelay: `${i * 110 + 80}ms` }}>
+                  <div className="aspect-square animate-photo-in overflow-hidden rounded-lg bg-beige/50" style={{ animationDelay: `${i * 110 + 80}ms` }}>
                     {photo ? (
                       <div className="relative h-full w-full animate-unzoom" style={{ animationDelay: `${i * 110 + 80}ms` }}>
                         <img src={photo.src} alt={photo.alt} loading="lazy" style={{ objectPosition: photo.focus }} className="h-full w-full object-cover transition-transform duration-700 ease-suave group-hover:scale-105" />
@@ -89,14 +89,14 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                       <div className="grid h-full place-items-center text-sm text-carbon-600">Fotografía pendiente</div>
                     )}
                   </div>
-                  {product.category && <p className="mt-4 text-[11px] tracking-[0.18em] text-carbon-600 uppercase">{product.category.name}</p>}
-                  <h3 className="title-script mt-1 text-3xl text-carbon">{product.name}</h3>
-                  <p className="mt-1 text-sm">
+                  {product.category && <p className="mt-4 text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{product.category.name}</p>}
+                  <h3 className="title-script mt-1 text-4xl text-carbon">{product.name}</h3>
+                  <p className="mt-1 text-base">
                     {sizes > 1 ? 'Desde ' : ''}
                     <span className="font-semibold">{formatPrice(from)}</span>
                     {sizes > 1 && <span className="text-carbon-600"> · {sizes} tamaños</span>}
                   </p>
-                  <span className="mt-3 inline-flex min-h-10 items-center border border-carbon px-5 text-xs font-semibold tracking-[0.16em] uppercase transition-colors group-hover:bg-carbon group-hover:text-marfil">
+                  <span className="mt-3 inline-flex min-h-10 items-center rounded-md border border-carbon px-5 text-xs font-semibold tracking-[0.16em] uppercase transition-colors group-hover:bg-carbon group-hover:text-marfil">
                     Pedir por chat
                   </span>
                 </button>

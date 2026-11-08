@@ -17,7 +17,7 @@ export function ProcessChapter() {
   const active = order ? currentStepIndex(order.status) : -1
 
   return (
-    <section ref={ref} className="chapter grain bg-linear-to-b from-marfil to-beige py-24 sm:py-32" aria-labelledby="process-title">
+    <section ref={ref} className="chapter grain bg-beige py-24 sm:py-32" aria-labelledby="process-title">
       <div className="mx-auto grid w-full max-w-6xl items-start gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:gap-20">
         <div>
           <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Después de pedir</p>

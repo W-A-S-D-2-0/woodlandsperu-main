@@ -15,7 +15,7 @@ export function PageIntro({ eyebrow, title, children }: PageIntroProps) {
       <Embers />
       <Container className="relative">
         <p className="animate-rise text-xs font-semibold tracking-[0.22em] text-ambar uppercase">{eyebrow}</p>
-        <h1 className="mt-4 max-w-3xl animate-settle text-4xl leading-tight font-medium text-marfil [animation-delay:60ms] sm:text-6xl">{title}</h1>
+        <h1 className="title-script mt-4 max-w-3xl animate-settle text-5xl leading-[1.02] text-marfil [animation-delay:60ms] sm:text-7xl">{title}</h1>
         {children && <div className="mt-6 max-w-2xl animate-rise text-lg leading-relaxed text-beige/85 [animation-delay:180ms]">{children}</div>}
         <span aria-hidden="true" className="mt-8 block h-px w-24 bg-linear-to-r from-brasa to-transparent" />
       </Container>

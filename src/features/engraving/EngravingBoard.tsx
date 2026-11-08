@@ -61,6 +61,9 @@ function EngravedText({ line1, line2, font, position, shape, style }: { line1: s
   )
 }
 
+/** Capa ámbar suave sobre la madera, para que la foto se vea como teca (color miel) y no gris. */
+const Warm = () => <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-ambar/40 mix-blend-multiply" />
+
 const wood = (): CSSProperties => {
   const image = landingImages.engraveBoard
   return image ? { backgroundImage: `url(${image.src})`, backgroundSize: 'cover' } : {}
@@ -80,10 +83,12 @@ export function BoardSilhouette({ shape, scale = 1, label, className = '', child
     return (
       <div role="img" aria-label={label} className={`${frame} ${className}`}>
         <div className={`relative ${sizing}`} style={{ width, aspectRatio: shape.ratio }}>
-          <div className="board absolute top-0 left-0 h-full w-[62%] rounded-[28%] shadow-md" style={wood()}>
+          <div className="board absolute top-0 left-0 h-full w-[62%] overflow-hidden rounded-[28%] shadow-md" style={wood()}>
+            <Warm />
             {children}
           </div>
-          <div className="board absolute top-[36%] right-0 h-[28%] w-[46%] rounded-r-full shadow-md" style={wood()}>
+          <div className="board absolute top-[36%] right-0 h-[28%] w-[46%] overflow-hidden rounded-r-full shadow-md" style={wood()}>
+            <Warm />
             <span aria-hidden="true" className="absolute top-1/2 right-[9%] size-[24%] -translate-y-1/2 rounded-full bg-carbon/45 shadow-inner" />
           </div>
         </div>
@@ -96,10 +101,13 @@ export function BoardSilhouette({ shape, scale = 1, label, className = '', child
     return (
       <div role="img" aria-label={label} className={`${frame} ${className}`}>
         <div className={`relative ${sizing}`} style={{ width, aspectRatio: shape.ratio }}>
-          <div className="board absolute top-0 left-0 h-full w-[80%] rounded-[0.6rem] shadow-md" style={wood()}>
+          <div className="board absolute top-0 left-0 h-full w-[80%] overflow-hidden rounded-[0.6rem] shadow-md" style={wood()}>
+            <Warm />
             {children}
           </div>
-          <div className="board absolute top-[34%] right-0 h-[32%] w-[21%] rounded-r-[40%] shadow-md" style={wood()} />
+          <div className="board absolute top-[34%] right-0 h-[32%] w-[21%] overflow-hidden rounded-r-[40%] shadow-md" style={wood()}>
+            <Warm />
+          </div>
         </div>
       </div>
     )
@@ -110,6 +118,7 @@ export function BoardSilhouette({ shape, scale = 1, label, className = '', child
     return (
       <div role="img" aria-label={label} className={`${frame} ${className}`}>
         <div className={`board relative overflow-hidden shadow-md ${sizing}`} style={{ width, aspectRatio: shape.ratio, borderRadius: '0.6rem 18% 18% 0.6rem / 0.6rem 50% 50% 0.6rem', ...wood() }}>
+          <Warm />
           <span aria-hidden="true" className="absolute top-1/2 right-[6%] aspect-square h-[48%] -translate-y-1/2 rounded-full bg-carbon/55 shadow-[inset_0_2px_6px_rgb(0_0_0/0.45)]" />
           <div className="absolute inset-y-0 left-0 w-[76%] [container-type:inline-size]">{children}</div>
         </div>
@@ -121,6 +130,7 @@ export function BoardSilhouette({ shape, scale = 1, label, className = '', child
   return (
     <div role="img" aria-label={label} className={`${frame} ${className}`}>
       <div className={`board relative overflow-hidden shadow-md ${sizing}`} style={{ width, aspectRatio: shape.ratio, borderRadius: radius, ...wood() }}>
+        {!shape.dark && <Warm />}
         {shape.groove && <span aria-hidden="true" className="absolute inset-[6%] rounded-[0.5rem] border border-carbon/25 shadow-[inset_0_2px_6px_rgb(0_0_0/0.25)]" />}
         {shape.dark && <span aria-hidden="true" className="absolute inset-0 bg-nogal/70 mix-blend-multiply" />}
         {shape.slot && <span aria-hidden="true" className="absolute top-[8%] right-[10%] h-[9%] w-[42%] rounded-[3px] bg-carbon/70 shadow-[inset_0_2px_5px_rgb(0_0_0/0.5)]" />}

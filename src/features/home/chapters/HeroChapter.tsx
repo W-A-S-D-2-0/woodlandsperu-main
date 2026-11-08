@@ -50,7 +50,7 @@ export function HeroChapter({ product }: { product?: CatalogProduct }) {
             <button
               type="button"
               onClick={() => startOrder(product.variants.map((variant) => toOrderModel(product, variant)))}
-              className="inline-flex min-h-12 items-center justify-center bg-marfil px-7 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-beige"
+              className="inline-flex min-h-12 items-center justify-center rounded-md bg-marfil px-7 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-beige"
             >
               Pedir mi Moshaco
             </button>
@@ -58,7 +58,7 @@ export function HeroChapter({ product }: { product?: CatalogProduct }) {
           <button
             type="button"
             onClick={goToCatalog}
-            className="inline-flex min-h-12 items-center justify-center border border-marfil/60 px-7 text-xs font-semibold tracking-[0.18em] text-marfil uppercase transition-colors hover:bg-marfil hover:text-carbon"
+            className="inline-flex min-h-12 items-center justify-center rounded-md border border-marfil/60 px-7 text-xs font-semibold tracking-[0.18em] text-marfil uppercase transition-colors hover:bg-marfil hover:text-carbon"
           >
             Ver todos los modelos
           </button>

@@ -30,11 +30,11 @@ export function CorporateGalleryChapter() {
   // Foto abierta en el visor (índice en `photos`), o null.
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <section className="bg-marfil py-16 text-carbon sm:py-24" aria-labelledby="corporate-title">
+    <section className="bg-beige py-16 text-carbon sm:py-24" aria-labelledby="corporate-title">
       <Container>
         <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Empresas y regalos</p>
         <h2 id="corporate-title" className="title-script mx-auto mt-3 max-w-3xl text-center text-3xl sm:text-5xl">
-          Corporativos, personalizados, o diseña el tuyo!
+          ¡Corporativos, personalizados o diseña el tuyo!
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-center text-carbon-600">
           Precios corporativos preferenciales según volumen, personalización y requerimientos del proyecto. Solicita una propuesta para tu empresa.
@@ -42,7 +42,7 @@ export function CorporateGalleryChapter() {
 
         <ul className="mt-12 grid auto-rows-[minmax(11rem,1fr)] grid-cols-2 gap-3 sm:gap-4 lg:auto-rows-[16rem] lg:grid-cols-5">
           {photos.map((photo, i) => (
-            <li key={photo.src} className={`group animate-card-in overflow-hidden bg-beige/50 ${photo.cell}`} style={{ animationDelay: `${i * 90}ms` }}>
+            <li key={photo.src} className={`group animate-card-in overflow-hidden rounded-lg bg-beige/50 ${photo.cell}`} style={{ animationDelay: `${i * 90}ms` }}>
               <button type="button" aria-label={`Ver en grande: ${photo.alt}`} onClick={() => setOpen(i)} className="block h-full w-full cursor-zoom-in">
               <img
                 src={photo.src}
@@ -62,14 +62,14 @@ export function CorporateGalleryChapter() {
           <button
             type="button"
             onClick={() => openChat('Quiero una propuesta corporativa para mi empresa')}
-            className="inline-flex min-h-12 items-center justify-center bg-carbon px-7 text-xs font-semibold tracking-[0.18em] text-marfil uppercase transition-colors hover:bg-nogal"
+            className="inline-flex min-h-12 items-center justify-center rounded-md bg-carbon px-7 text-xs font-semibold tracking-[0.18em] text-marfil uppercase transition-colors hover:bg-nogal"
           >
             Pedir propuesta corporativa
           </button>
           <button
             type="button"
             onClick={() => openChat('Quiero diseñar mi propia tabla')}
-            className="inline-flex min-h-12 items-center justify-center border border-carbon px-7 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-carbon hover:text-marfil"
+            className="inline-flex min-h-12 items-center justify-center rounded-md border border-carbon px-7 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-carbon hover:text-marfil"
           >
             Diseñar la mía
           </button>

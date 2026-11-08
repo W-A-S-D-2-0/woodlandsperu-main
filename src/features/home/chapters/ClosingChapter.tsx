@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { ButtonLink } from '../../../components/ui/ButtonLink'
 import { Container } from '../../../components/ui/Container'
-import { Embers } from '../../../components/ui/Embers'
 import { homeContent } from '../../../content/home'
 import { brand } from '../../../content/site'
 import { openChat } from '../../chat/open-chat'
@@ -30,7 +29,6 @@ export function ClosingChapter() {
       <img src="/images/experience/signature.webp" alt="" width={1312} height={1199} loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-carbon/65" />
       <ClosedRings />
-      <Embers />
       <Container className="relative z-10 grid justify-items-center gap-6 text-center">
         <p className="text-xs font-semibold tracking-[0.22em] text-beige/80 uppercase">{brand.tagline}</p>
         <h2 id="closing-title" className="title-script max-w-3xl text-5xl leading-[1.02] text-marfil sm:text-7xl">

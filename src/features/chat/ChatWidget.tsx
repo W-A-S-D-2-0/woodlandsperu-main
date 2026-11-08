@@ -5,7 +5,6 @@ import { chatGreeting } from '../../content/chat-greeting'
 import { AuthedImage } from '../../components/ui/AuthedImage'
 import { WhatsappButton } from '../../components/ui/WhatsappButton'
 import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
-import { useBackdropTone } from '../../hooks/useBackdropTone'
 import { ApiError, apiFetch } from '../../lib/api'
 import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseProductRows, predictChips, type ProductRow, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
 import { ChatBody } from './ChatBody'
@@ -105,7 +104,6 @@ export function ChatWidget() {
   const sendingRef = useRef(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   // Sobre fondos oscuros el botón pasa a brasa; sobre claros se queda en nogal.
-  const tone = useBackdropTone(buttonRef)
   const titleId = useId()
 
   // Solo en la portada: en las demás páginas el globo taparía lo que se está leyendo.
@@ -575,17 +573,6 @@ export function ChatWidget() {
         </div>
       )}
 
-      {teaser && pathname === '/' && !open && !guiding && (
-        <div className="relative mb-3 ml-auto flex w-fit max-w-[16rem] animate-msg-left items-start gap-2 rounded-2xl rounded-br-md border border-linea bg-white py-2.5 pr-2 pl-3.5 text-sm text-nogal shadow-lg">
-          <button type="button" className="text-left" onClick={() => setOpen(true)}>
-            ¿Te ayudo a elegir tu tabla?
-          </button>
-          <button type="button" aria-label="Cerrar el mensaje" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-carbon-600 hover:bg-beige" onClick={dismissTeaser}>
-            ×
-          </button>
-        </div>
-      )}
-
       <button
         ref={buttonRef}
         type="button"
@@ -595,11 +582,12 @@ export function ChatWidget() {
           setOpen((v) => !v)
         }}
         className={`ml-auto flex min-h-12 items-center gap-2.5 rounded-full py-1.5 pr-5 pl-1.5 text-sm font-semibold shadow-lg transition-all duration-500 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 ${open ? '' : 'animate-halo'} ${
-          tone === 'dark' ? 'bg-brasa text-nogal-800 hover:bg-ambar' : 'bg-nogal text-marfil hover:bg-nogal-800'
+          'bg-nogal text-marfil ring-2 ring-madera/70 hover:bg-nogal-800'
         }`}
       >
         <Avatar size="size-9" />
-        {open ? 'Cerrar chat' : 'Habla con Teca'}
+        {/* Una sola burbuja: la invitación va en el mismo botón, no en un globo aparte que tape la página. */}
+        {open ? 'Cerrar chat' : teaser && pathname === '/' && !guiding ? '¿Te ayudo a elegir tu tabla?' : 'Habla con Teca'}
       </button>
     </div>
   )

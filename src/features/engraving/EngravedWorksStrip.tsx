@@ -6,17 +6,17 @@ import { engravedWorks } from '../../content/engraved-works'
  */
 export function EngravedWorksStrip() {
   return (
-    <div className="mt-20 sm:mt-28">
+    <div>
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <p className="text-xs font-semibold tracking-[0.22em] text-ambar uppercase">Trabajos grabados</p>
-        <h2 className="mt-4 max-w-xl text-3xl leading-tight text-marfil sm:text-4xl">Así queda el grabado sobre la teca.</h2>
+        <h2 className="title-script mt-4 max-w-xl text-4xl leading-tight text-marfil sm:text-5xl">Así queda el grabado sobre la teca.</h2>
       </div>
       <div className="marquee-host mt-10 overflow-hidden" aria-label="Galería de trabajos grabados">
         <div className="marquee" style={{ animationDuration: '90s' }}>
           {[0, 1].map((copy) => (
             <ul key={copy} aria-hidden={copy === 1 ? 'true' : undefined} className="flex shrink-0 gap-4 pr-4">
               {engravedWorks.map((work) => (
-                <li key={work.src} className="group relative w-56 shrink-0 overflow-hidden rounded-2xl bg-nogal sm:w-64">
+                <li key={work.src} className="group relative w-56 shrink-0 overflow-hidden rounded-lg bg-nogal sm:w-64">
                   <img
                     src={work.src}
                     alt={copy === 0 ? work.alt : ''}
