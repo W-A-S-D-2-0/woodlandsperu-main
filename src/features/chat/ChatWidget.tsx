@@ -12,7 +12,7 @@ import { ChatBody } from './ChatBody'
 import { ChatChips } from './ChatChips'
 import { OrderCard } from './OrderCard'
 import { OPEN_CHAT_EVENT, ORDER_MODEL_EVENT, selectModel, type OrderModel } from './open-chat'
-import { GUIDES, glideTo, guideChip, parseGuideValue, type GuideId } from './site-guide'
+import { GUIDES, glideTo, guideValue, parseGuideValue, type GuideId } from './site-guide'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const POLL_MS = 6000
@@ -26,14 +26,17 @@ const GREETING: ChatMessage = {
   createdAt: '',
 }
 
-// Al empezar, el cliente marca para qué busca su tabla (1, 2 o 3) en lugar de escribirlo (pedido del equipo, 2026-11-07).
-// Se envía una frase completa para que no se confunda con el nombre que pide el saludo.
+// Al empezar no hay botones: el cliente primero dice su nombre. Luego Teca pregunta para qué busca su tabla (1, 2 o 3)
+// y cualquiera de las tres lleva de frente al catálogo (pedido del equipo, 2026-11-07).
+const TO_CATALOG = guideValue('catalogo')
 const START_OPTIONS: NumberedOption[] = [
-  { n: '1', text: 'Para mi casa', value: 'Busco una tabla para mi casa' },
-  { n: '2', text: 'Para mi trabajo', value: 'Busco una tabla para mi trabajo' },
-  { n: '3', text: 'Para mi empresa', value: 'Busco tablas para mi empresa' },
+  { n: '1', text: 'Para mi casa', value: TO_CATALOG },
+  { n: '2', text: 'Para mi trabajo', value: TO_CATALOG },
+  { n: '3', text: 'Para mi empresa', value: TO_CATALOG },
 ]
-const QUICK_REPLIES = [...optionChips(START_OPTIONS), guideChip('catalogo')]
+/** Las opciones de uso que Teca ofrece en sus mensajes llevan al catálogo. */
+const withCatalogJump = (options: NumberedOption[]): NumberedOption[] =>
+  options.map((o) => (START_OPTIONS.some((start) => start.text === o.text) ? { ...o, value: TO_CATALOG } : o))
 const YES_NO = ['Sí', 'No']
 const PAYMENT_CHOICES = [CHOICE_YAPE_PLIN, CHOICE_DEPOSIT]
 const ADD_MORE_CHIP = { label: 'Agregar otra tabla', value: 'Agregar otra tabla' }
@@ -173,6 +176,13 @@ export function ChatWidget() {
     // Escribir solo el número de una opción («2») equivale a tocarla.
     const message = preset === undefined ? resolveNumberReply(text.trim(), numbered) : preset.trim()
     if (!message || sending) return
+    // Un número que corresponde a una opción que lleva a la web (por ejemplo, «1» → catálogo) no se envía: lleva allí.
+    const dest = parseGuideValue(message)
+    if (dest) {
+      setText('')
+      goTo(dest)
+      return
+    }
     // Tras cancelar o terminar una operación, «Hola» o un botón empiezan otra conversación (queda aparte en el panel).
     let shown = messages
     if (startsNewConversation(messages.at(-1), message, preset !== undefined)) {
@@ -338,11 +348,11 @@ export function ChatWidget() {
   // La pregunta de los modelos se contesta en la tarjeta del pedido (modelo, cantidad y grabado), no con botones.
   const orderRows = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
   // Opciones numeradas a la vista: las del inicio o las que Teca acaba de ofrecer (fuera del pedido paso a paso).
-  const numbered = !last ? START_OPTIONS : last.role !== 'customer' && !inFlow && !orderRows ? numberedOptions(last.body) : []
+  const numbered = !last ? [] : last.role !== 'customer' && !inFlow && !orderRows ? withCatalogJump(numberedOptions(last.body)) : []
   const chips = pending || uploading || awaitingProof || orderRows
     ? []
     : !last
-      ? QUICK_REPLIES
+      ? []
       : last.role !== 'customer' && last.body.includes(PAYMENT_CHOICE_LABEL)
         ? // En el resumen del pedido (paso a paso) también se puede sumar otra tabla.
           inFlow
