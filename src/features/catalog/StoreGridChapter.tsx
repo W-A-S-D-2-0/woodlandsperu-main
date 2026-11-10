@@ -1,21 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogProduct } from '../../../shared/api/contracts'
 import { Container } from '../../components/ui/Container'
-import { Lightbox, ZoomButton, type LightboxImage } from '../../components/ui/Lightbox'
+import { ZoomButton } from '../../components/ui/Lightbox'
 import { modelPhotos } from '../../content/model-photos'
-import { startOrder } from '../chat/open-chat'
-import { formatPrice, toOrderModel } from './catalog-format'
-
-/** Precio más bajo publicado entre las medidas de una tabla; null si todas son "A cotizar". */
-function fromPrice(prices: (number | null)[]): number | null {
-  const known = prices.filter((p): p is number => p !== null)
-  return known.length ? Math.min(...known) : null
-}
+import { ModelFrame } from './ModelFrame'
 
 /**
  * Capítulo 5 · Nuestras tablas de teca. El catálogo real en cuadrícula de tienda (estilo de la
- * referencia que envió Brigitte, teakhaus.com): foto, colección, nombre y precio desde. Cada tabla
- * abre en el chat su tarjeta de pedido, con todas sus medidas para elegir. Conserva `catalog-pan-title` porque Teca lleva al cliente
+ * referencia que envió Brigitte, teakhaus.com): foto, colección y nombre (sin precios ni botón de pedido, pedido del
+ * equipo 2026-11-10). Tocar la tarjeta abre la ficha del modelo (apodo, descripción, medidas y precios), y desde ella
+ * «Pedir esta tabla» abre en el chat su tarjeta de pedido, con todas sus medidas para elegir. Conserva `catalog-pan-title` porque Teca lleva al cliente
  * hasta esta sección con ese selector.
  */
 export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
@@ -28,8 +22,8 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
   // Las tarjetas entran cuando la cuadrícula llega a la pantalla, y otra vez al cambiar de colección.
   const gridRef = useRef<HTMLDivElement>(null)
   const [seen, setSeen] = useState(false)
-  // Visor de fotos en grande: la tabla con comida y, si existe, la misma tabla sola.
-  const [viewer, setViewer] = useState<{ images: LightboxImage[]; index: number } | null>(null)
+  // Ficha del modelo abierta (al tocar su foto), o null.
+  const [framed, setFramed] = useState<CatalogProduct | null>(null)
   useEffect(() => {
     const grid = gridRef.current
     if (!grid || seen) return
@@ -65,11 +59,9 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
         <ul key={seen ? active : 'waiting'} className={`mt-12 grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 ${seen ? '' : 'opacity-0'}`}>
           {shown.map((product, i) => {
             const photo = modelPhotos[product.slug]
-            const from = fromPrice(product.variants.map((v) => v.price))
-            const sizes = product.variants.length
             return (
               <li key={product.id} className="group relative animate-card-in" style={{ animationDelay: `${i * 110}ms` }}>
-                <button type="button" onClick={() => startOrder(product.variants.map((variant) => toOrderModel(product, variant)))} className="block w-full text-left">
+                <button type="button" aria-label={`Ver la ficha de ${product.name}`} onClick={() => setFramed(product)} className="block w-full cursor-zoom-in">
                   <div className="aspect-square animate-photo-in overflow-hidden rounded-lg bg-beige/50" style={{ animationDelay: `${i * 110 + 80}ms` }}>
                     {photo ? (
                       <div className="relative h-full w-full animate-unzoom" style={{ animationDelay: `${i * 110 + 80}ms` }}>
@@ -89,30 +81,14 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                       <div className="grid h-full place-items-center text-sm text-carbon-600">Fotografía pendiente</div>
                     )}
                   </div>
-                  {product.category && <p className="mt-4 text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{product.category.name}</p>}
-                  <h3 className="title-script mt-1 text-4xl text-carbon">{product.name}</h3>
-                  <p className="mt-1 text-base">
-                    {sizes > 1 ? 'Desde ' : ''}
-                    <span className="font-semibold">{formatPrice(from)}</span>
-                    {sizes > 1 && <span className="text-carbon-600"> · {sizes} tamaños</span>}
-                  </p>
-                  <span className="mt-3 inline-flex min-h-10 items-center rounded-md border border-carbon px-5 text-xs font-semibold tracking-[0.16em] uppercase transition-colors group-hover:bg-carbon group-hover:text-marfil">
-                    Pedir por chat
-                  </span>
+                  {product.category && <p className="mt-4 text-left text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{product.category.name}</p>}
+                  <h3 className="title-script mt-1 text-left text-4xl text-carbon">{product.name}</h3>
                 </button>
                 {photo && (
                   <ZoomButton
-                    label={`Ver en grande las fotos de ${product.name}`}
+                    label={`Ver la ficha de ${product.name}`}
                     className="absolute top-3 right-3 z-10"
-                    onClick={() =>
-                      setViewer({
-                        index: 0,
-                        images: [
-                          { src: photo.src, alt: photo.alt, caption: `${product.name} · servida` },
-                          ...(photo.bare ? [{ src: photo.bare.src, alt: `Tabla ${product.name} sola, sin comida`, caption: `${product.name} · la tabla sola` }] : []),
-                        ],
-                      })
-                    }
+                    onClick={() => setFramed(product)}
                   />
                 )}
               </li>
@@ -121,7 +97,7 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
         </ul>
         </div>
       </Container>
-      {viewer && <Lightbox images={viewer.images} index={viewer.index} onIndex={(index) => setViewer({ ...viewer, index })} onClose={() => setViewer(null)} />}
+      {framed && <ModelFrame key={framed.id} product={framed} onClose={() => setFramed(null)} />}
     </section>
   )
 }
