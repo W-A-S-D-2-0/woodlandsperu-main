@@ -6,7 +6,7 @@ import { modelPhotos } from '../../content/model-photos'
 import { ModelFrame } from './ModelFrame'
 
 /**
- * Capítulo 5 · Nuestras tablas de teca. El catálogo real en cuadrícula de tienda (estilo de la
+ * Capítulo 5 · Colección Woodland Signature / The Master Serie. El catálogo real en cuadrícula de tienda (estilo de la
  * referencia que envió Brigitte, teakhaus.com): foto, colección y nombre (sin precios ni botón de pedido, pedido del
  * equipo 2026-11-10). Tocar la tarjeta abre la ficha del modelo (apodo, descripción, medidas y precios), y desde ella
  * «Pedir esta tabla» abre en el chat su tarjeta de pedido, con todas sus medidas para elegir. Conserva `catalog-pan-title` porque Teca lleva al cliente
@@ -37,7 +37,8 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
       <Container>
         <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Colecciones Woodland</p>
         <h2 id="catalog-pan-title" className="title-script mt-3 text-center text-4xl sm:text-5xl">
-          Nuestras tablas de teca
+          <span className="block">Colección Woodland Signature /</span>
+          <span className="block">The Master Serie</span>
         </h2>
         <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.28em] text-carbon-600 uppercase sm:text-[13px]">
           {['Piezas con origen peruano', 'Artesanía de autor', 'Origen auténtico'].map((phrase, i) => (
