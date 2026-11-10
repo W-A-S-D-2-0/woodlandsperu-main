@@ -4,7 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { orderStatusRequestSchema, quoteRequestSchema } from '../../shared/api/public-schemas'
 import { PublicDataError, type PublicData, type PublicDataFactory } from '../data/public-data'
 import type { AppBindings } from '../types'
-import { clientKey } from './client-key'
+import { clientKey, edgeLimit } from './client-key'
 import { fail, parseBody } from './http'
 
 /** Limita las solicitudes por IP. Sin el binding (local o pruebas) no limita. */
@@ -47,7 +47,7 @@ export function publicRoutes(dataFactory: PublicDataFactory) {
       return c.json(catalog)
     })
 
-    .post('/quotes', rateLimit, bodyTooLarge, async (c) => {
+    .post('/quotes', rateLimit, edgeLimit, bodyTooLarge, async (c) => {
       const body = await parseBody(c, quoteRequestSchema)
       if ('response' in body) return body.response
       const data = await withData(c)
@@ -59,7 +59,7 @@ export function publicRoutes(dataFactory: PublicDataFactory) {
       }
     })
 
-    .post('/orders/status', rateLimit, bodyTooLarge, async (c) => {
+    .post('/orders/status', rateLimit, edgeLimit, bodyTooLarge, async (c) => {
       const body = await parseBody(c, orderStatusRequestSchema)
       if ('response' in body) return body.response
       const data = await withData(c)
