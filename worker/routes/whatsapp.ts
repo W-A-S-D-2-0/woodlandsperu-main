@@ -1,5 +1,6 @@
 import type { Context } from 'hono'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { ChatDataFactory } from '../data/chat-data'
 import type { PublicDataFactory } from '../data/public-data'
 import { parseWebhook, readWhatsAppConfig, sendWhatsAppText, verifySignature } from '../integrations/whatsapp'
@@ -28,7 +29,11 @@ export function whatsappRoutes(chatData: ChatDataFactory, publicData: PublicData
       return fail(c, 403, 'forbidden', 'Verificación no válida.')
     })
 
-    .post('/whatsapp/webhook', async (c) => {
+    // El tope se aplica mientras llega el cuerpo: así no se lee entero un envío enorme sin firma.
+    .post(
+      '/whatsapp/webhook',
+      bodyLimit({ maxSize: MAX_BODY, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'Evento demasiado grande.') }),
+      async (c) => {
       const secret = c.env.WHATSAPP_APP_SECRET?.trim()
       if (!secret) return notConfigured(c)
 
@@ -94,5 +99,6 @@ export function whatsappRoutes(chatData: ChatDataFactory, publicData: PublicData
       }
       // 200 siempre que el evento sea auténtico: Meta reintenta si no.
       return c.json({ ok: true })
-    })
+      },
+    )
 }
