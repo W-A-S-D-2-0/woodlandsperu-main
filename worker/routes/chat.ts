@@ -9,7 +9,7 @@ import type { ReceiptReaderFactory } from '../integrations/receipt-reader'
 import { appointmentSlots, bookAppointment } from '../services/appointments'
 import { handlePaymentProof, PROOF_MAX_BYTES, sniffImage } from '../services/payment-proof'
 import type { AppBindings } from '../types'
-import { clientKey } from './client-key'
+import { clientKey, edgeLimit } from './client-key'
 import { fail, parseBody, validate } from './http'
 
 /** Hash del token del navegador: la base solo guarda esto, nunca el token. */
@@ -45,6 +45,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
     .post(
       '/chat/messages',
       rateLimit,
+      edgeLimit,
       bodyLimit({ maxSize: 8 * 1024, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'El mensaje es demasiado grande.') }),
       async (c) => {
         const body = await parseBody(c, chatSendBody)
@@ -67,10 +68,11 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
       },
     )
 
-    // Captura del pago por Yape: deja el pedido pagado y en producción. Sin sesión; el token del navegador identifica la conversación.
+    // Captura del pago por Yape: queda por verificar hasta que la administración la apruebe. Sin sesión; el token del navegador identifica la conversación.
     .post(
       '/chat/payment-proof',
       rateLimit,
+      edgeLimit,
       bodyLimit({ maxSize: PROOF_MAX_BYTES + 64 * 1024, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'La imagen es muy pesada (máximo 5 MB).') }),
       async (c) => {
         const chat = chatData(c.env)
@@ -95,7 +97,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
 
     // La imagen de un mensaje (la captura de pago). Solo la ve quien tiene el token de esa conversación; va en un encabezado para
     // que no quede en la dirección ni en los registros.
-    .get('/chat/attachments/:id', rateLimit, async (c) => {
+    .get('/chat/attachments/:id', rateLimit, edgeLimit, async (c) => {
       const id = Number(c.req.param('id'))
       const token = chatToken.safeParse(c.req.header('x-chat-token'))
       if (!Number.isInteger(id) || id < 1 || !token.success) return fail(c, 400, 'invalid_request', 'Solicitud no válida.')
@@ -107,7 +109,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
     })
 
     // Citas con la administración: las horas ya tomadas y el registro de una cita nueva. Sin sesión; el token identifica el chat.
-    .get('/chat/appointments/slots', rateLimit, async (c) => {
+    .get('/chat/appointments/slots', rateLimit, edgeLimit, async (c) => {
       const query = validate(c, appointmentSlotsQuery, c.req.query())
       if ('response' in query) return query.response
       const chat = chatData(c.env)
@@ -118,6 +120,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
     .post(
       '/chat/appointments',
       rateLimit,
+      edgeLimit,
       bodyLimit({ maxSize: 4 * 1024, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'La solicitud es demasiado grande.') }),
       async (c) => {
         const body = await parseBody(c, appointmentBody)
@@ -133,7 +136,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
       },
     )
 
-    .get('/chat/messages', rateLimit, async (c) => {
+    .get('/chat/messages', rateLimit, edgeLimit, async (c) => {
       const query = validate(c, chatPollQuery, c.req.query())
       if ('response' in query) return query.response
       const chat = chatData(c.env)
