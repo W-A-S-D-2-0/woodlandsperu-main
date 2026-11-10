@@ -178,6 +178,22 @@ describe('POST /api/quotes', () => {
     expect(data.submitQuote).not.toHaveBeenCalled()
   })
 
+  it('rotar X-Forwarded-For no salta el tope por conexión real (CF-Connecting-IP)', async () => {
+    const data = fakeData()
+    const perVisitor = { limit: vi.fn(async () => ({ success: true })) }
+    const edge = { limit: vi.fn(async ({ key }: { key: string }) => ({ success: key !== '203.0.113.9' })) }
+    const app = createApp({ publicData: () => data })
+    const res = await app.request(
+      '/api/quotes',
+      { method: 'POST', headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', 'X-Forwarded-For': '198.51.100.77' }, body: JSON.stringify(quoteBody) },
+      { APP_ENV: 'development', PUBLIC_RATE_LIMITER: perVisitor as unknown as RateLimit, EDGE_RATE_LIMITER: edge as unknown as RateLimit } as Env,
+    )
+    expect(res.status).toBe(429)
+    expect(perVisitor.limit).toHaveBeenCalledWith({ key: '198.51.100.77' })
+    expect(edge.limit).toHaveBeenCalledWith({ key: '203.0.113.9' })
+    expect(data.submitQuote).not.toHaveBeenCalled()
+  })
+
   it('responde 503 si la base no está configurada', async () => {
     const res = await post('/api/quotes', quoteBody, null)
     expect(res.status).toBe(503)
