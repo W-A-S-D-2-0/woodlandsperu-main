@@ -44,6 +44,13 @@
 			"name": "CHAT_RATE_LIMITER",
 			"namespace_id": "1002",
 			"simple": { "limit": 40, "period": 60 }
+		},
+		{
+			// Tope por conexión real (CF-Connecting-IP) para las escrituras: X-Forwarded-For lo puede inventar quien
+			// llama directo a workers.dev. Detrás de Vercel todos comparten pocas IP, por eso el tope es alto.
+			"name": "EDGE_RATE_LIMITER",
+			"namespace_id": "1003",
+			"simple": { "limit": 120, "period": 60 }
 		}
 	]
 }
