@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { CorporateExamples } from '../corporate/CorporateExamples'
 import { LogoChapter } from '../corporate/LogoChapter'
 import { EngravedWorksStrip } from './EngravedWorksStrip'
 import { EngravingChapter } from './EngravingChapter'
 
 type Mode = 'personal' | 'company'
+
+/** Enlace corto a la pestaña de empresas (la ruta /corporativo redirige aquí). */
+export const COMPANY_HASH = '#corporativo'
 
 const tabs: readonly { id: Mode; label: string; hint: string }[] = [
   { id: 'personal', label: 'Para ti', hint: 'Un nombre, una frase, una fecha' },
@@ -16,11 +20,18 @@ const tabs: readonly { id: Mode; label: string; hint: string }[] = [
  * para no perder lo escrito al cambiar de pestaña. Debajo, los trabajos reales en una banda oscura.
  */
 export function PersonalizeChapter() {
-  const [mode, setMode] = useState<Mode>('personal')
+  const [mode, setMode] = useState<Mode>(() => (window.location.hash === COMPANY_HASH ? 'company' : 'personal'))
+
+  // /corporativo llega aquí con el hash: se abre la pestaña de empresas y se baja hasta la sección.
+  useEffect(() => {
+    if (window.location.hash !== COMPANY_HASH) return
+    const timer = setTimeout(() => document.getElementById(COMPANY_HASH.slice(1))?.scrollIntoView(), 300)
+    return () => clearTimeout(timer)
+  }, [])
 
   return (
     <>
-      <section className="relative bg-marfil py-20 text-carbon sm:py-28" aria-label="Personaliza tu tabla">
+      <section id={COMPANY_HASH.slice(1)} className="relative scroll-mt-16 bg-marfil py-20 text-carbon sm:py-28" aria-label="Personaliza tu tabla">
         <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
           {/* Pestañas con el estilo de la marca: título manuscrito y una línea cobre bajo la elegida. */}
           <div role="tablist" aria-label="Tipo de personalización" className="flex justify-center gap-8 border-b border-linea sm:gap-16">
@@ -56,7 +67,14 @@ export function PersonalizeChapter() {
             hidden={mode !== tab.id}
             className="mt-12 animate-rise sm:mt-16"
           >
-            {tab.id === 'personal' ? <EngravingChapter /> : <LogoChapter />}
+            {tab.id === 'personal' ? (
+              <EngravingChapter />
+            ) : (
+              <>
+                <LogoChapter />
+                <CorporateExamples />
+              </>
+            )}
           </div>
         ))}
       </section>

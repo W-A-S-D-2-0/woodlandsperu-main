@@ -4,11 +4,12 @@ import { openChat } from '../features/chat/open-chat'
 import { AlliancesPage } from '../features/alliances/AlliancesPage'
 import { AboutPage } from '../features/home/AboutPage'
 import { EngravingSharePage } from '../features/engraving/EngravingSharePage'
+import { COMPANY_HASH } from '../features/engraving/PersonalizeChapter'
 import { HomePage } from '../features/home/HomePage'
 import { NotFoundPage } from './NotFoundPage'
 import { RouteError } from './RouteError'
 
-/** Los enlaces viejos a catálogo, corporativo y cotizar llevan al inicio y abren el chat. */
+/** Los enlaces viejos a catálogo y cotizar llevan al inicio y abren el chat; /corporativo baja a la pestaña de empresas. */
 const toChat = (message: string) => () => {
   // El chat se monta junto con la página: se espera a que esté listo para escuchar.
   setTimeout(() => openChat(message), 400)
@@ -27,7 +28,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: HomePage },
       { path: 'catalogo', loader: toChat('Ver los productos') },
-      { path: 'corporativo', loader: toChat('Quiero hacer un pedido para mi empresa') },
+      { path: 'corporativo', loader: () => redirect(`/${COMPANY_HASH}`) },
       { path: 'cotizar', loader: toChat('Quiero hacer un pedido') },
       { path: 'alianzas', Component: AlliancesPage },
       { path: 'nosotros', Component: AboutPage },

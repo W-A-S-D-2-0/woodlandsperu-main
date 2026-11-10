@@ -1,6 +1,6 @@
 /**
  * Citas con la administración: qué días y horas se ofrecen en el chat.
- * Los horarios son provisionales hasta que Brigitte confirme su disponibilidad: se cambian solo aquí.
+ * Horarios confirmados por el usuario el 2026-10-28: se cambian solo aquí.
  * Todo se calcula en hora de Lima (UTC−5, sin horario de verano).
  */
 
