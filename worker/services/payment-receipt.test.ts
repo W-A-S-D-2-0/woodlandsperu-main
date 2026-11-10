@@ -82,7 +82,7 @@ describe('createReceiptReader', () => {
 })
 
 describe('handlePaymentProof: solo se acepta una constancia válida', () => {
-  const target: PaymentTarget = { conversationId: 'c-1', orderId: 'o-1', code: order, total: 40, status: 'pending', paymentStatus: 'pending' }
+  const target: PaymentTarget = { conversationId: 'c-1', orderId: 'o-1', code: order, total: 40, status: 'confirmed', paymentStatus: 'unpaid' }
   const image = { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]), contentType: 'image/png', ext: 'png' }
   const fakeChat = () => {
     let id = 0
@@ -91,19 +91,21 @@ describe('handlePaymentProof: solo se acepta una constancia válida', () => {
       findPaymentTarget: vi.fn(async () => target),
       operationUsed: vi.fn(async () => false),
       storeProof: vi.fn(async () => 'chat/r/1.png'),
-      recordPayment: vi.fn(async () => ({ code: order, status: 'in_production', paymentStatus: 'paid', alreadyPaid: false })),
+      recordPayment: vi.fn(async () => ({ code: order, status: 'confirmed', paymentStatus: 'pending', alreadyPaid: false })),
       handoff: vi.fn(async () => {}),
     } as unknown as ChatData & { recordPayment: ReturnType<typeof vi.fn>; handoff: ReturnType<typeof vi.fn>; operationUsed: ReturnType<typeof vi.fn>; storeProof: ReturnType<typeof vi.fn>; record: ReturnType<typeof vi.fn> }
   }
   const run = (chat: ChatData, reading: ReceiptReading | null) => handlePaymentProof({ chat, read: async () => reading }, { channel: 'web_chat', ref: 'r', image })
   const lastReply = (r: Awaited<ReturnType<typeof run>>) => r.messages.at(-1)?.body ?? ''
 
-  it('una constancia correcta deja el pedido pagado y guarda su número de operación', async () => {
+  it('una constancia correcta deja el pago por verificar, guarda su número de operación y avisa al equipo', async () => {
     const chat = fakeChat()
     const result = await run(chat, plin)
     expect(chat.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ operation: { provider: 'plin', code: '50000002' } }))
-    expect(lastReply(result)).toMatch(/recibimos tu pago de S\/ 40\.00/)
-    expect(result.status).toBe('open')
+    expect(lastReply(result)).toMatch(/Recibí la captura de tu pago de S\/ 40\.00/)
+    expect(lastReply(result)).not.toMatch(/en producción\./)
+    expect(chat.handoff).toHaveBeenCalledWith('c-1', expect.stringMatching(/verificar en la app/))
+    expect(result.status).toBe('needs_human')
   })
 
   it('la captura se guarda y queda en el mensaje del cliente, se acepte o no el pago', async () => {
