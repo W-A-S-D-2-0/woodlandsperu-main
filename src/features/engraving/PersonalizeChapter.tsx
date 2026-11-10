@@ -79,7 +79,17 @@ export function PersonalizeChapter() {
         ))}
       </section>
 
-      <section className="grain relative bg-nogal-800 py-20 text-beige sm:py-24" aria-label="Trabajos grabados">
+      {/* Trabajos grabados sobre beige, como el pie de página: filo cobre arriba y el sello de la marca, tenue, de fondo. */}
+      <section className="relative isolate overflow-hidden bg-beige py-20 text-carbon sm:py-24" aria-label="Trabajos grabados">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-madera to-transparent" />
+        <img
+          src="/images/brand/logo-mark.png"
+          alt=""
+          width={230}
+          height={215}
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-6 -right-20 -z-10 w-72 opacity-[0.1] select-none sm:-top-10 sm:-right-10 sm:w-[26rem]"
+        />
         <EngravedWorksStrip />
       </section>
     </>
