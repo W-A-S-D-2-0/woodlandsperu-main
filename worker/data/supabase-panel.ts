@@ -427,6 +427,9 @@ export const createSupabasePanelData: PanelDataFactory = (env, accessToken) => {
     async confirmOrder(id, customerConfirmed) {
       await rpc('confirm_order', { p_order_id: id, p_customer_confirmed: customerConfirmed })
     },
+    async reviewPayment(id, approved) {
+      await rpc('review_chat_payment', { p_order_id: id, p_approved: approved })
+    },
     async setOrderStatus(id, status) {
       await updateRow('orders', id, { status })
     },
