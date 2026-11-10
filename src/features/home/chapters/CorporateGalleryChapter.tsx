@@ -30,7 +30,16 @@ export function CorporateGalleryChapter() {
   // Foto abierta en el visor (índice en `photos`), o null.
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <section className="bg-beige py-16 text-carbon sm:py-24" aria-labelledby="corporate-title">
+    <section className="relative isolate overflow-hidden bg-beige py-16 text-carbon sm:py-24" aria-labelledby="corporate-title">
+      {/* El sello de la marca, tenue, en la esquina (como en el pie de página y en «Trabajos grabados»). */}
+      <img
+        src="/images/brand/logo-mark.png"
+        alt=""
+        width={230}
+        height={215}
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-6 -right-20 -z-10 w-72 opacity-[0.1] select-none sm:-top-10 sm:-right-10 sm:w-[26rem]"
+      />
       <Container>
         <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Empresas y regalos</p>
         <h2 id="corporate-title" className="title-script mx-auto mt-3 max-w-3xl text-center text-3xl sm:text-5xl">

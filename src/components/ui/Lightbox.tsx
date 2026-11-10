@@ -97,21 +97,3 @@ function Arrow({ dir }: { dir: 'left' | 'right' }) {
     </svg>
   )
 }
-
-/** Botón de lupa para abrir el visor desde una foto. */
-export function ZoomButton({ label, onClick, className = '' }: { label: string; onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title="Ver en grande"
-      onClick={onClick}
-      className={`inline-flex size-10 items-center justify-center rounded-full bg-marfil/90 text-carbon shadow-md transition-transform hover:scale-110 ${className}`}
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
-      </svg>
-    </button>
-  )
-}

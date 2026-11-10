@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogProduct } from '../../../shared/api/contracts'
 import { Container } from '../../components/ui/Container'
-import { ZoomButton } from '../../components/ui/Lightbox'
+import { collectionFullName, collectionLabel } from '../../content/collections'
 import { modelPhotos } from '../../content/model-photos'
 import { ModelFrame } from './ModelFrame'
 
@@ -35,11 +35,18 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
   return (
     <section className="bg-marfil py-16 text-carbon sm:py-24" aria-labelledby="catalog-pan-title">
       <Container>
-        <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Catálogo</p>
+        <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Colecciones Woodland</p>
         <h2 id="catalog-pan-title" className="title-script mt-3 text-center text-4xl sm:text-5xl">
           Nuestras tablas de teca
         </h2>
-        <p className="mt-3 text-center text-xs font-semibold tracking-[0.28em] text-carbon-600 uppercase sm:text-[13px]">Piezas con origen peruano</p>
+        <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.28em] text-carbon-600 uppercase sm:text-[13px]">
+          {['Piezas con origen peruano', 'Artesanía de autor', 'Origen auténtico'].map((phrase, i) => (
+            <li key={phrase} className="flex items-center gap-3">
+              {i > 0 && <span aria-hidden="true" className="size-1 rounded-full bg-madera" />}
+              {phrase}
+            </li>
+          ))}
+        </ul>
         {collections.length > 1 && (
           <div role="group" aria-label="Colección" className="-mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
             {collections.map(([slug, name]) => (
@@ -50,7 +57,7 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                 onClick={() => setChosen(slug)}
                 className={`min-h-11 shrink-0 rounded-md border px-5 text-xs font-semibold tracking-[0.16em] whitespace-nowrap uppercase transition-colors ${slug === active ? 'border-carbon bg-carbon text-marfil' : 'border-carbon/30 text-carbon hover:border-carbon'}`}
               >
-                {name.replace('Colección ', '')}
+                {collectionLabel(slug, name)}
               </button>
             ))}
           </div>
@@ -81,16 +88,9 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                       <div className="grid h-full place-items-center text-sm text-carbon-600">Fotografía pendiente</div>
                     )}
                   </div>
-                  {product.category && <p className="mt-4 text-left text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{product.category.name}</p>}
+                  {product.category && <p className="mt-4 text-left text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{collectionFullName(product.category.slug, product.category.name)}</p>}
                   <h3 className="title-script mt-1 text-left text-4xl text-carbon">{product.name}</h3>
                 </button>
-                {photo && (
-                  <ZoomButton
-                    label={`Ver la ficha de ${product.name}`}
-                    className="absolute top-3 right-3 z-10"
-                    onClick={() => setFramed(product)}
-                  />
-                )}
               </li>
             )
           })}
