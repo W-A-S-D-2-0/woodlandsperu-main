@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { ChatMessage, ChatRole, ChatStatus } from '../../shared/api/chat'
 import { readSupabaseConfig } from '../auth/supabase-auth'
-import { PROOF_BUTTON_LABEL } from '../../src/content/payment'
 import { ChatDataError, type ChatData, type ChatDataFactory } from './chat-data'
 
 /** Bucket privado de las capturas de pago (lo crea la migración del pago por Yape). */
@@ -93,23 +92,18 @@ export const createSupabaseChatData: ChatDataFactory = (env) => {
       if (error) rethrow(error)
     },
 
+    async linkOrder(conversationId, orderId) {
+      const { error } = await db().rpc('link_conversation_order', { p_conversation_id: conversationId, p_order_id: orderId })
+      if (error) rethrow(error)
+    },
+
     async findPaymentTarget(channel, ref) {
-      const { data: conversation, error } = await db().from('conversations').select('id').eq('channel', channel).eq('external_ref', ref).maybeSingle()
+      // El pedido sale de conversations.order_id, que fija el backend al crearlo. Nunca del texto de los mensajes: el
+      // asistente repite lo que escribe el cliente (texto a grabar, dirección) y ahí podría ir el código de otro pedido.
+      const { data: conversation, error } = await db().from('conversations').select('id, order_id').eq('channel', channel).eq('external_ref', ref).maybeSingle()
       if (error) throw new Error(`chat: ${error.code ?? 'error'}`)
-      if (!conversation) return null
-      // El código PED-… sale de la respuesta de Teca (el cliente no puede escribir mensajes de ese rol).
-      const { data: messages, error: messagesError } = await db()
-        .from('conversation_messages')
-        .select('body')
-        .eq('conversation_id', conversation.id)
-        .eq('role', 'assistant')
-        .like('body', `%${PROOF_BUTTON_LABEL}%`)
-        .order('id', { ascending: false })
-        .limit(1)
-      if (messagesError) throw new Error(`chat: ${messagesError.code ?? 'error'}`)
-      const code = (messages as { body: string }[])[0]?.body.match(/\bPED-\d{6,}\b/)?.[0]
-      if (!code) return null
-      const { data: order, error: orderError } = await db().from('orders').select('id, code, total, status, payment_status').eq('code', code).maybeSingle()
+      if (!conversation?.order_id) return null
+      const { data: order, error: orderError } = await db().from('orders').select('id, code, total, status, payment_status').eq('id', conversation.order_id).maybeSingle()
       if (orderError) throw new Error(`chat: ${orderError.code ?? 'error'}`)
       if (!order) return null
       return { conversationId: conversation.id, orderId: order.id, code: order.code, total: Number(order.total), status: order.status, paymentStatus: order.payment_status }
