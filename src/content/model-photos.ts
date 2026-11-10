@@ -20,7 +20,7 @@ export interface ModelPhoto {
 
 export const modelPhotos: Record<string, ModelPhoto> = {
   moshaco: { name: 'Moshaco', src: '/images/experience/moshaco.webp', width: 1076, height: 717, alt: 'Tabla Moshaco con canal, con carne a la parrilla, espárragos y un cuchillo junto al fuego', focus: '42% 60%', bare: { src: '/images/experience/sin-comida/moshaco.webp' } },
-  'ya-vuelta': { name: 'Ya Vuelta', src: '/images/experience/ya-vuelta.webp', width: 1229, height: 820, alt: 'Tabla redonda Ya Vuelta con pan, queso horneado y tomates', focus: '58% 55%', bare: { src: '/images/experience/sin-comida/ya-vuelta.webp' } },
+  'ya-vuelta': { name: 'Ya Vuelta', src: '/images/experience/ya-vuelta.webp', width: 1000, height: 667, alt: 'Tabla redonda Ya Vuelta con pan, queso horneado y tomates', focus: '58% 55%', bare: { src: '/images/experience/sin-comida/ya-vuelta.webp' } },
   'sacha-paleta': { name: 'Sacha Paleta', src: '/images/experience/sacha-paleta.webp', width: 922, height: 615, alt: 'Tabla Sacha Paleta con mango, con verduras asadas y salsa', focus: '55% 60%', bare: { src: '/images/experience/sin-comida/sacha-paleta.webp' } },
   pishcota: { name: 'Pishcota', src: '/images/experience/cuadradas/pishcota.webp', width: 1024, height: 1024, alt: 'Tabla Pishcota con asas, con carne en láminas, quesos y piña sobre mármol', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/pishcota.webp' } },
   nuiti: { name: 'Nuiti', src: '/images/experience/cuadradas/nuiti.webp', width: 1024, height: 1024, alt: 'Tabla Nuiti con quesos, embutidos y frutas, junto a una botella de vino y dos copas', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/nuiti.webp' } },

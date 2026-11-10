@@ -37,7 +37,7 @@ export function HomePage() {
       <ProcessChapter />
 
       {/* Compromiso: garantía y mantenimiento publicados por Woodland, en preguntas desplegables. */}
-      <section className="bg-marfil py-16 text-carbon sm:py-24" aria-labelledby="commitment-title">
+      <section className="bg-beige py-16 text-carbon sm:py-24" aria-labelledby="commitment-title">
         <Container className="max-w-3xl">
           <p className="text-center text-[11px] font-semibold tracking-[0.28em] text-carbon-600 uppercase">{commitment.eyebrow}</p>
           <h2 id="commitment-title" className="title-script mt-3 text-center text-4xl sm:text-5xl">

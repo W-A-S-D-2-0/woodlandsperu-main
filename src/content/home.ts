@@ -29,47 +29,47 @@ type ImageKey = 'hero' | 'heroDetail' | 'grill' | 'serving' | 'engraveBoard' | '
 export const landingImages: Record<ImageKey, LandingImage | null> = {
   /** Fotos propias de Woodland entregadas por el equipo (2026-10-17), sin recortes. Confirmar permiso de uso de las personas que aparecen. */
   plantation: {
-    src: '/images/landing/plantacion-teca.jpg',
+    src: '/images/landing/plantacion-teca.webp',
     alt: 'Trabajador con casco y desbrozadora limpiando entre los árboles de una plantación de teca',
-    width: 1280,
-    height: 1040,
+    width: 960,
+    height: 780,
   },
   workshop: {
-    src: '/images/landing/artesano-fresando.jpg',
+    src: '/images/landing/artesano-fresando.webp',
     alt: 'Artesano con mascarilla fresando el canal de una tabla de teca sobre la mesa del taller',
     width: 960,
     height: 1280,
   },
   boards: {
-    src: '/images/landing/tablas-taller.jpg',
+    src: '/images/landing/tablas-taller.webp',
     alt: 'Tablas de teca terminadas, apiladas en el taller junto a tablones de madera',
     width: 1280,
     height: 720,
   },
   /** Tabla de teca limpia, recortada de una foto propia de Woodland (publicada en su página de Canva) para el grabado vivo. Reemplazar por el original en alta resolución. */
   engraveBoard: {
-    src: '/images/landing/tabla-grabado.jpg',
+    src: '/images/landing/tabla-grabado.webp',
     alt: 'Tabla de teca con canal para jugos, vista desde arriba',
     width: 1540,
     height: 940,
   },
   /** Catálogo oficial (Canva, 2026-10-21): Moshaco, la joya de la colección Parrilla y Cocina. */
   grill: {
-    src: '/images/oficial/moshaco.jpg',
+    src: '/images/oficial/moshaco.webp',
     alt: 'Tabla Moshaco de teca con canal para jugos, costillas en un sartén blanco y un cuchillo, vista desde arriba',
     width: 799,
     height: 533,
   },
   /** Catálogo oficial: Ya Vuelta, la tabla redonda. */
   kitchen: {
-    src: '/images/oficial/ya-vuelta.jpg',
+    src: '/images/oficial/ya-vuelta.webp',
     alt: 'Tabla redonda Ya Vuelta con pan, queso, aceitunas y tomates, vista desde arriba',
     width: 800,
     height: 533,
   },
   /** Grabado real de Woodland sobre teca (entregada por el equipo, 2026-10-17). */
   custom: {
-    src: '/images/trabajos/fuegos-y-mas.jpg',
+    src: '/images/trabajos/fuegos-y-mas.webp',
     alt: 'Tabla de teca con el logo «Fuegos y más» grabado con láser',
     width: 960,
     height: 1280,
@@ -77,21 +77,21 @@ export const landingImages: Record<ImageKey, LandingImage | null> = {
   },
   /** Tabla de teca real con canal para jugos, foto propia de Woodland (página de Canva, 960×1280). Sustituye a la foto de carne de la portada. */
   hero: {
-    src: '/images/landing/tabla-teca-taller.jpg',
+    src: '/images/landing/tabla-teca-taller.webp',
     alt: 'Tabla de teca terminada con canal para jugos, sobre otras tablas en el taller',
     width: 820,
     height: 1060,
   },
   /** Foto entregada por el equipo (2026-10-17): el momento de atar la etiqueta a la tabla. */
   heroDetail: {
-    src: '/images/landing/detalle-mano-cabuya.jpg',
+    src: '/images/landing/detalle-mano-cabuya.webp',
     alt: 'Una mano sostiene la cabuya con la que se ata la etiqueta a una tabla de teca con agarradera',
     width: 900,
     height: 900,
   },
   /** Catálogo oficial: tabla con agarradera de la colección Piqueo y Servir, con embutidos, quesos y frutas. */
   serving: {
-    src: '/images/oficial/huambrilla-piqueo.jpg',
+    src: '/images/oficial/huambrilla-piqueo.webp',
     alt: 'Tabla de teca con agarradera cargada de embutidos, quesos y frutas sobre una mesa servida',
     width: 533,
     height: 800,

@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { ChatWidget } from '../../features/chat/ChatWidget'
+import { IntroSplash } from './IntroSplash'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 
@@ -19,6 +20,7 @@ export function PublicLayout() {
         <SiteFooter />
         <ChatWidget />
         <ScrollRestoration />
+        <IntroSplash />
     </div>
   )
 }
