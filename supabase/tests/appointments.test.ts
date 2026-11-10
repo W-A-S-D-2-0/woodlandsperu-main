@@ -21,14 +21,33 @@ const inDays = (days: number, hour = 15) => {
 const book = (payload: Record<string, unknown>, actor = service) =>
   as(db, actor, async () => (await db.query<{ r: { id: string; starts_at: string } }>('select public.create_appointment($1) as r', [JSON.stringify(payload)])).rows[0]!.r, { commit: true })
 
-const request = (starts_at: string, extra: Record<string, unknown> = {}) => ({ customer_name: 'Mario Quispe', contact_phone: '900 345 392', starts_at, ...extra })
+let phoneSeq = 0
+// Un celular distinto en cada cita: el tope por persona (2 pendientes) no debe cruzar unas pruebas con otras.
+const request = (starts_at: string, extra: Record<string, unknown> = {}) => ({ customer_name: 'Mario Quispe', contact_phone: `9${String(++phoneSeq).padStart(8, '0')}`, starts_at, ...extra })
 
 const rows = async () =>
   (await as(db, service, () => db.query<{ id: string; customer_name: string; contact_phone: string; status: string; conversation_id: string | null }>('select * from public.appointments order by created_at'))).rows
 
 describe('create_appointment', () => {
+  it('una persona (celular) o una conversación no acumula más de 2 citas pendientes', async () => {
+    const phone = '900111222'
+    await book(request(inDays(20, 14), { contact_phone: phone }))
+    await book(request(inDays(20, 15), { contact_phone: phone }))
+    await expect(book(request(inDays(20, 16), { contact_phone: phone }))).rejects.toThrow(/2 citas pendientes/)
+    // Un celular distinto para la misma conversación tampoco evita el tope.
+    const ref = 'ref-tope-citas-0000000000000'
+    await as(db, service, () => db.query('select public.record_conversation_message($1)', [JSON.stringify({ channel: 'web_chat', external_ref: ref, role: 'customer', body: 'hola' })]), { commit: true })
+    await book(request(inDays(21, 14), { external_ref: ref }))
+    await book(request(inDays(21, 15), { external_ref: ref }))
+    await expect(book(request(inDays(21, 16), { external_ref: ref }))).rejects.toThrow(/2 citas pendientes/)
+    // Cancelar una libera el cupo.
+    const first = (await rows()).find((r) => r.contact_phone === phone)!
+    await as(db, user(ids.admin), () => db.query(`select public.set_appointment_status($1, 'cancelled')`, [first.id]), { commit: true })
+    await expect(book(request(inDays(20, 16), { contact_phone: phone }))).resolves.toBeTruthy()
+  })
+
   it('guarda la cita con el celular limpio, y la deja pendiente', async () => {
-    const made = await book(request(inDays(3)))
+    const made = await book(request(inDays(3), { contact_phone: '900 345 392' }))
     const found = (await rows()).find((r) => r.id === made.id)!
     expect(found).toMatchObject({ customer_name: 'Mario Quispe', contact_phone: '900345392', status: 'pending' })
   })
