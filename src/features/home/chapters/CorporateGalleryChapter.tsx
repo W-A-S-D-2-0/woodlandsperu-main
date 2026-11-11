@@ -38,7 +38,7 @@ export function CorporateGalleryChapter() {
         width={230}
         height={215}
         aria-hidden="true"
-        className="pointer-events-none absolute -top-6 -right-20 -z-10 w-72 opacity-[0.1] select-none sm:-top-10 sm:-right-10 sm:w-[26rem]"
+        className="pointer-events-none absolute top-4 -right-6 -z-10 w-28 opacity-[0.1] select-none sm:top-8 sm:right-6 sm:w-48"
       />
       <Container>
         <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Empresas y regalos</p>
