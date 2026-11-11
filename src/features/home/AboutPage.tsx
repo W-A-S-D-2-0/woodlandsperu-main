@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { PageIntro } from '../../components/layout/PageIntro'
 import { Container } from '../../components/ui/Container'
-import { Embers } from '../../components/ui/Embers'
 import { Reveal } from '../../components/ui/Reveal'
 import { aboutPhotos } from '../../content/about-photos'
 import { homeContent, landingImages, type LandingImage } from '../../content/home'
@@ -45,11 +44,11 @@ function ParallaxPhoto({ image, className = '', shift = '-70px' }: { image: Land
 function SowingPhotos() {
   const ref = useScrollProgress<HTMLDivElement>('cross')
   return (
-    <div ref={ref} className="chapter relative pb-16 sm:pb-20">
-      <span aria-hidden="true" className="absolute top-6 left-6 h-[78%] w-[66%] rounded-2xl border border-madera/60" />
-      <ParallaxPhoto image={aboutPhotos.siembraManos} className="relative aspect-[4/5] w-[72%]" shift="-60px" />
-      <div className="depth absolute right-0 bottom-0 w-[46%]" style={{ '--dy': '-48px' } as CSSProperties}>
-        <ParallaxPhoto image={aboutPhotos.siembraLadera} className="aspect-[3/5] ring-8 ring-marfil" shift="-40px" />
+    // Una al lado de la otra, sin superponerse: la segunda un poco más abajo (pedido de Brigitte, 2026-11-11).
+    <div ref={ref} className="chapter grid grid-cols-2 items-start gap-4 sm:gap-6">
+      <ParallaxPhoto image={aboutPhotos.siembraManos} className="aspect-[3/4]" shift="-60px" />
+      <div className="depth mt-16 sm:mt-24" style={{ '--dy': '-24px' } as CSSProperties}>
+        <ParallaxPhoto image={aboutPhotos.siembraLadera} className="aspect-[3/4]" shift="-40px" />
       </div>
     </div>
   )
@@ -62,10 +61,8 @@ function PlantationBand() {
     <section ref={ref} className="chapter bg-marfil py-20 sm:py-28" aria-labelledby="about-plantation">
       <Container>
         <Reveal className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Nuestra plantación</p>
-          <h2 id="about-plantation" className="title-script mt-4 text-4xl sm:text-5xl">
-            Teca que crece en San Martín.
-          </h2>
+          <h2 id="about-plantation" className="title-script text-4xl sm:text-5xl">Nuestras plantaciones de teca</h2>
+          <p className="mt-3 text-sm font-semibold tracking-[0.22em] text-madera-700 uppercase">Región San Martín</p>
         </Reveal>
         <div className="mt-12 grid gap-5 sm:grid-cols-[1fr_1.6fr] sm:gap-6">
           <Reveal>
@@ -89,8 +86,8 @@ function PlantationBand() {
  */
 export function AboutPage() {
   useDocumentTitle('Nosotros')
-  const { origin, seed, grain, highlights, commitment, purpose } = homeContent
-  // «Lo que nos distingue» va sobre la foto de la teca joven, que se mueve al bajar.
+  const { origin, seed, grain, commitment, purpose } = homeContent
+  // La foto de la teca joven se mueve al bajar.
   const distinctionRef = useScrollProgress<HTMLElement>('cross')
 
   return (
@@ -143,29 +140,11 @@ export function AboutPage() {
 
       <PlantationBand />
 
-      {/* Atributos publicados por la empresa, sobre la teca joven (antes, fondo marrón). */}
-      <section ref={distinctionRef} className="chapter relative isolate overflow-hidden bg-nogal-800 py-20 text-beige sm:py-28" aria-labelledby="about-highlights">
-        <div aria-hidden="true" className="parallax-photo absolute inset-0 -z-20" style={{ '--shift': '-120px', '--zoom': '1.25' } as CSSProperties}>
-          <img src={aboutPhotos.tecaJoven.src} alt="" width={aboutPhotos.tecaJoven.width} height={aboutPhotos.tecaJoven.height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      {/* La teca joven, sola y con parallax. Antes llevaba «Lo que nos distingue», que repetía lo ya dicho (Brigitte, 2026-11-10). */}
+      <section ref={distinctionRef} className="chapter relative isolate h-[60vh] min-h-80 overflow-hidden bg-nogal-800 sm:h-[75vh]" aria-label="Plantación de teca joven">
+        <div className="parallax-photo absolute inset-0" style={{ '--shift': '-120px', '--zoom': '1.25' } as CSSProperties}>
+          <img src={aboutPhotos.tecaJoven.src} alt={aboutPhotos.tecaJoven.alt} width={aboutPhotos.tecaJoven.width} height={aboutPhotos.tecaJoven.height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         </div>
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-nogal-800/75" />
-        <Embers />
-        <Container className="relative">
-          <p className="text-xs font-semibold tracking-[0.22em] text-ambar uppercase">Lo que nos distingue</p>
-          <h2 id="about-highlights" className="title-script mt-4 max-w-xl text-3xl text-marfil sm:text-5xl">
-            Madera con origen, hecha a mano.
-          </h2>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {highlights.map((item, index) => (
-              <Reveal as="li" key={item} index={index % 3} className="lift flex items-center gap-4 rounded-2xl border border-beige/15 bg-nogal-800/70 p-5 backdrop-blur-sm">
-                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brasa font-display text-lg font-semibold text-nogal-800">
-                  {index + 1}
-                </span>
-                <span className="font-display text-xl text-marfil">{item}</span>
-              </Reveal>
-            ))}
-          </ul>
-        </Container>
       </section>
 
       {/* El oficio: dos fotos y los puntos del acabado. */}

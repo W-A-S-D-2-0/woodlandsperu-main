@@ -130,7 +130,7 @@ export const homeContent = {
   origin: {
     eyebrow: 'Nuestra historia',
     year: '2019', // el usuario (2026-10-18) pidió 2019; el Instagram de Woodland (publicación DLBRs2RP220) dice 2006: confirmar con la empresa
-    yearLabel: 'Un sueño sembrado para reforestar nuestra selva', // DLBRs2RP220
+    yearLabel: 'Un sueño que echó raíces en nuestra Amazonía.', // texto de Brigitte (2026-11-11)
     title: 'Conocemos el producto desde la semilla.',
     body: 'Sembramos lo que vendemos: nuestra teca crece en bosques de reforestación propios en San Martín. Cada tabla se trabaja y termina a mano, cuidando la belleza natural de la madera.', // DeLcCLJR-PU, Ddnb14mEWhZ
     steps: [
@@ -143,8 +143,9 @@ export const homeContent = {
   /** La plantación (página Nosotros). */
   seed: {
     lines: [
-      'Sembramos lo que vendemos.', // DeLcCLJR-PU, Ddnb14mEWhZ
-      'Nuestra teca crece en bosques de reforestación propios, en San Martín.', // Ddnb14mEWhZ
+      // Textos de Brigitte (2026-11-11).
+      'Sembramos el origen de lo que creamos.',
+      'Nuestra teca proviene de bosques propios de reforestación en San Martín, donde cultivamos responsablemente, damos trabajo digno y crecimiento en la comunidad.',
     ],
   },
   /** Capítulo 3: la veta y el acabado. Textos de las publicaciones Ddnb14mEWhZ y DeLcCLJR-PU. */
@@ -153,8 +154,9 @@ export const homeContent = {
     title: 'Cuidamos la belleza natural de la madera.',
     body: 'Cada tabla se trabaja y termina a mano, con un acabado natural que deja sentir la textura real de la teca.', // Ddnb14mEWhZ
     points: [
-      { title: 'Terminadas a mano', body: 'Maestros artesanos dan forma y acabado a cada pieza.' },
-      { title: 'Sin lacas químicas', body: 'Acabado natural, sin barnices que tapen la veta.' },
+      // Textos de Brigitte (2026-11-10): «Terminadas a mano» repetía el párrafo de arriba.
+      { title: 'Resina natural', body: 'La teca produce una resina natural que la protege de hongos, humedad y calor.' },
+      { title: 'Sin lacas químicas', body: 'Curada con productos con certificación food friendly.' },
     ],
     before: 'Trabajada a mano',
     after: 'Terminada',

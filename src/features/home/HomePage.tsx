@@ -19,12 +19,11 @@ export function HomePage() {
   useDocumentTitle()
   const catalog = useCatalog()
   const products = catalog.state.kind === 'ok' ? catalog.state.data.products : []
-  const moshaco = products.find((product) => product.slug === 'moshaco')
   const { commitment } = homeContent
 
   return (
     <>
-      <HeroChapter product={moshaco} />
+      <HeroChapter />
 
       {products.length > 0 && <StoreGridChapter products={products} />}
 

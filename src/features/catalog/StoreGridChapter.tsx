@@ -3,6 +3,7 @@ import type { CatalogProduct } from '../../../shared/api/contracts'
 import { Container } from '../../components/ui/Container'
 import { collectionFullName, collectionLabel } from '../../content/collections'
 import { modelPhotos } from '../../content/model-photos'
+import { modelStories } from '../../content/model-stories'
 import { ModelFrame } from './ModelFrame'
 
 /**
@@ -90,7 +91,9 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
                     )}
                   </div>
                   {product.category && <p className="mt-4 text-left text-xs tracking-[0.18em] text-carbon-600 uppercase sm:text-[13px]">{collectionFullName(product.category.slug, product.category.name)}</p>}
-                  <h3 className="title-script mt-1 text-left text-4xl text-carbon">{product.name}</h3>
+                  {/* Nombre en letra normal y, debajo y más chico, el apodo en cursiva (como en la ficha). */}
+                  <h3 className="mt-1 text-left font-sans text-2xl font-light tracking-[0.1em] text-carbon/90">{product.name}</h3>
+                  {modelStories[product.slug] && <p className="title-script text-left text-xl text-carbon-600/90">{modelStories[product.slug]!.nickname}</p>}
                 </button>
               </li>
             )
