@@ -76,6 +76,8 @@ export interface PanelData {
   /** Venta directa sin cotización. Devuelve el id del pedido. */
   createDirectOrder(input: DirectOrderInput): Promise<string>
   confirmOrder(id: string, customerConfirmed: boolean): Promise<void>
+  /** Aprueba (pagado y a producción) o rechaza el pago por verificar de una captura del chat. */
+  reviewPayment(id: string, approved: boolean): Promise<void>
   setOrderStatus(id: string, status: 'in_production' | 'ready'): Promise<void>
   dispatchOrder(id: string, finalStatus: 'shipped' | 'delivered'): Promise<void>
   cancelOrder(id: string, reason: string): Promise<void>

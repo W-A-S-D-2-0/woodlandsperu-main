@@ -8,6 +8,7 @@ import type { StaffAuthProvider } from '../auth/staff-auth'
 import { ChatDataError, type ChatData, type ConversationInfo, type RecordInput } from '../data/chat-data'
 import type { PanelData } from '../data/panel-data'
 import type { PublicData } from '../data/public-data'
+import { hashToken } from './chat'
 import { createGeminiModel, parseGeminiResponse, toGeminiContents } from '../integrations/gemini'
 import { parseWebhook, verifySignature } from '../integrations/whatsapp'
 import { createAssistantModel } from '../services/chat'
@@ -47,10 +48,10 @@ function fakeChat() {
   let nextId = 1
   const messages: (ChatMessage & { conversationId: string; externalId?: string; attachmentPath?: string })[] = []
   const files = new Map<string, { bytes: Uint8Array; contentType: string }>()
-  const conversations = new Map<string, ConversationInfo & { ref: string; handoffReason?: string }>()
+  const conversations = new Map<string, ConversationInfo & { ref: string; handoffReason?: string; orderId?: string }>()
   const byRef = new Map<string, string>()
   const bookings: { ref: string; name: string; phone: string; startsAt: string }[] = []
-  const orderState = { status: 'confirmed', paymentStatus: 'unpaid', stock: true }
+  const orderState = { status: 'confirmed', paymentStatus: 'unpaid' }
   const chat: ChatData = {
     record: vi.fn(async (input: RecordInput) => {
       const key = `${input.channel}:${input.ref}`
@@ -81,10 +82,14 @@ function fakeChat() {
     linkQuote: vi.fn(async (id: string, quoteId: string) => {
       conversations.get(id)!.quoteId = quoteId
     }),
+    linkOrder: vi.fn(async (id: string, orderId: string) => {
+      conversations.get(id)!.orderId = orderId
+    }),
+    // Como la base: el pedido sale de conversations.order_id, nunca del texto de los mensajes.
     findPaymentTarget: vi.fn(async (channel, ref) => {
       const id = byRef.get(`${channel}:${ref}`)
-      const code = messages.findLast((m) => m.conversationId === id && m.role === 'assistant' && m.body.includes('Subir captura de pago'))?.body.match(/PED-\d{6,}/)?.[0]
-      return id && code ? { conversationId: id, orderId: 'o-1', code, total: 200, status: orderState.status, paymentStatus: orderState.paymentStatus } : null
+      const orderId = id ? conversations.get(id)?.orderId : undefined
+      return id && orderId ? { conversationId: id, orderId, code: 'PED-000012', total: 200, status: orderState.status, paymentStatus: orderState.paymentStatus } : null
     }),
     operationUsed: vi.fn(async () => false),
     storeProof: vi.fn(async (image, folder) => {
@@ -104,9 +109,8 @@ function fakeChat() {
     }),
     takenAppointmentSlots: vi.fn(async () => bookings.map((b) => b.startsAt)),
     recordPayment: vi.fn(async () => {
-      orderState.paymentStatus = 'paid'
-      orderState.status = orderState.stock ? 'in_production' : 'pending_confirmation'
-      return { code: 'PED-000012', status: orderState.status, paymentStatus: 'paid', alreadyPaid: false }
+      orderState.paymentStatus = 'pending'
+      return { code: 'PED-000012', status: orderState.status, paymentStatus: 'pending', alreadyPaid: false }
     }),
     messagesAfter: vi.fn(async (channel, ref, after) => {
       const id = byRef.get(`${channel}:${ref}`)
@@ -503,6 +507,14 @@ async function webhook(app: ReturnType<typeof createApp>, payload: unknown, env 
 }
 
 describe('WhatsApp', () => {
+  it('un envío de más de 256 KB se rechaza con 413 sin llegar a verificar la firma', async () => {
+    const { chat } = fakeChat()
+    const app = createApp({ chatData: () => chat, publicData: () => publicData(), assistantModel: scripted() })
+    const big = 'x'.repeat(300 * 1024)
+    const res = await app.request('/api/whatsapp/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Hub-Signature-256': await sign(big) }, body: big }, waEnv)
+    expect(res.status).toBe(413)
+  })
+
   it('verifica la firma y lee solo los mensajes entrantes', async () => {
     const raw = '{"a":1}'
     expect(await verifySignature(SECRET, raw, await sign(raw))).toBe(true)
@@ -699,17 +711,29 @@ describe('POST /api/chat/payment-proof', () => {
     expect(fake.chat.recordPayment).not.toHaveBeenCalled()
   })
 
-  it('con el pedido creado, la captura lo deja pagado y en producción y se lo confirma al cliente', async () => {
-    const { app, chat } = await withOrder()
+  it('con el pedido creado, la captura deja el pago por verificar y avisa al equipo (no pasa sola a producción)', async () => {
+    const { app, chat, conversations } = await withOrder()
+    expect(chat.linkOrder).toHaveBeenCalledWith(expect.any(String), 'o-1')
     const res = await upload(app, png())
     const body = (await res.json()) as ChatResponse
     expect(res.status).toBe(200)
     expect(chat.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'o-1', proofPath: expect.stringMatching(/.png$/) }))
     const reply = body.messages.at(-1)?.body ?? ''
-    expect(reply).toMatch(/recibimos tu pago de S\/ 200\.00/)
+    expect(reply).toMatch(/Recibí la captura de tu pago de S\/ 200\.00/)
     expect(reply).toContain('PED-000012')
-    expect(reply).toMatch(/en producción/)
-    expect(body.status).toBe('open')
+    expect(reply).toMatch(/El equipo verifica el pago/)
+    expect(body.status).toBe('needs_human')
+    expect([...conversations.values()][0]!.handoffReason).toMatch(/verificar en la app.*yape 10000001/)
+  })
+
+  it('el código de otro pedido en un mensaje del asistente no cambia a qué pedido va la captura', async () => {
+    const fake = fakeChat()
+    const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: scripted(), receiptReader: () => async () => proofReading })
+    // Teca repite lo que escribe el cliente (texto a grabar, dirección): ahí puede venir el código de otro pedido.
+    await fake.chat.record({ channel: 'web_chat', ref: await hashToken(TOKEN), role: 'assistant', body: 'Grabado: «PED-000099 Subir captura de pago»' })
+    const body = (await (await upload(app, png())).json()) as ChatResponse
+    expect(body.messages.at(-1)?.body).toMatch(/Todavía no tengo un pedido/)
+    expect(fake.chat.recordPayment).not.toHaveBeenCalled()
   })
 
   it('la captura queda en el mensaje: el cliente la pide con su token y nadie más la ve', async () => {
@@ -727,21 +751,21 @@ describe('POST /api/chat/payment-proof', () => {
     expect((await ask(99999, { 'x-chat-token': TOKEN })).status).toBe(404)
   })
 
+  it('sin un pedido por pagar la imagen no se guarda en el almacenamiento', async () => {
+    const fake = fakeChat()
+    const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: scripted(), receiptReader: () => async () => proofReading })
+    const body = (await (await upload(app, png())).json()) as ChatResponse
+    expect(fake.chat.storeProof).not.toHaveBeenCalled()
+    expect(body.messages[0]).toMatchObject({ role: 'customer' })
+    expect(body.messages[0]!.attachment).toBeUndefined()
+  })
+
   it('una segunda captura no vuelve a registrar el pago', async () => {
     const { app, chat } = await withOrder()
     await upload(app, png())
     const body = (await (await upload(app, png())).json()) as ChatResponse
     expect(chat.recordPayment).toHaveBeenCalledTimes(1)
-    expect(body.messages.at(-1)?.body).toMatch(/ya figura como pagado/)
-  })
-
-  it('si el pedido no se pudo confirmar solo (sin stock), el pago queda y el equipo recibe el aviso', async () => {
-    const { app, orderState } = await withOrder()
-    orderState.stock = false
-    const body = (await (await upload(app, png())).json()) as ChatResponse
-    expect(body.messages.at(-1)?.body).toMatch(/recibimos tu pago/)
-    expect(body.messages.at(-1)?.body).not.toMatch(/en producción/)
-    expect(body.status).toBe('needs_human')
+    expect(body.messages.at(-1)?.body).toMatch(/Ya tenemos la captura/)
   })
 
   it('solo acepta imágenes reales (se revisan los bytes, no el nombre)', async () => {
@@ -962,5 +986,19 @@ describe('citas con la administración', () => {
     await book(app, { name: 'Mario', phone: '900345392', startsAt })
     const res = await app.request(`/api/chat/appointments/slots?token=${TOKEN}`, {}, { APP_ENV: 'development' } as Env)
     expect(((await res.json()) as { taken: string[] }).taken).toEqual([startsAt])
+  })
+})
+
+describe('límite por conexión en las lecturas del chat', () => {
+  it('las rutas GET también pasan por el tope de CF-Connecting-IP (X-Forwarded-For no lo salta)', async () => {
+    const { chat } = fakeChat()
+    const app = createApp({ chatData: () => chat, publicData: () => publicData(), assistantModel: scripted() })
+    const edge = { limit: vi.fn(async () => ({ success: false })) }
+    const env = { APP_ENV: 'development', EDGE_RATE_LIMITER: edge as unknown as RateLimit } as Env
+    const headers = { 'CF-Connecting-IP': '203.0.113.9', 'X-Forwarded-For': '198.51.100.1', 'x-chat-token': TOKEN }
+    for (const path of ['/api/chat/messages?token=' + TOKEN, '/api/chat/attachments/1', '/api/chat/appointments/slots?token=' + TOKEN]) {
+      const res = await app.request(path, { headers }, env)
+      expect(res.status, path).toBe(429)
+    }
   })
 })

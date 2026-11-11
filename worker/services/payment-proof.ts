@@ -64,7 +64,7 @@ export interface ProofResult {
 }
 
 /**
- * Procesa la captura del pago que sube el cliente: la guarda, deja el pedido pagado y en producción en el panel,
+ * Procesa la captura del pago que sube el cliente: la guarda, deja el pago por verificar en el panel,
  * y le responde en el chat. No depende de la IA. Nunca promete algo que no pasó: si no hay un pedido esperando
  * pago, lo dice.
  */
@@ -74,25 +74,31 @@ export async function handlePaymentProof(
   input: { channel: ChatChannel; ref: string; image: ProofImage },
 ): Promise<ProofResult> {
   const { chat } = services
-  // La imagen se guarda siempre y queda en el mensaje: el cliente la ve en su chat y la administración en Conversaciones.
-  const proofPath = await chat.storeProof(input.image, `chat/${input.ref.slice(0, 16)}`)
-  const sent = await chat.record({ channel: input.channel, ref: input.ref, role: 'customer', body: '📎 Subí la captura de mi pago.', attachmentPath: proofPath })
+  // La imagen se guarda solo si hay un pedido esperando pago: sin ese pedido (o con el pago ya recibido) cualquiera podría llenar el
+  // almacenamiento con imágenes. Cuando se guarda, queda en el mensaje: el cliente la ve en su chat y la administración en Conversaciones.
+  const target = await chat.findPaymentTarget(input.channel, input.ref)
+  const payable = target !== null && target.paymentStatus !== 'paid' && target.paymentStatus !== 'pending'
+  const proofPath = payable ? await chat.storeProof(input.image, `chat/${input.ref.slice(0, 16)}`) : null
+  const sent = await chat.record({ channel: input.channel, ref: input.ref, role: 'customer', body: '📎 Subí la captura de mi pago.', ...(proofPath ? { attachmentPath: proofPath } : {}) })
   const result: ProofResult = {
     status: sent.status,
-    messages: [{ id: sent.messageId, role: 'customer', body: '📎 Subí la captura de mi pago.', createdAt: now(), attachment: true }],
+    messages: [{ id: sent.messageId, role: 'customer', body: '📎 Subí la captura de mi pago.', createdAt: now(), ...(proofPath ? { attachment: true } : {}) }],
   }
   const reply = async (body: string) => {
     const saved = await chat.record({ channel: input.channel, ref: input.ref, role: 'assistant', body })
     result.messages.push({ id: saved.messageId, role: 'assistant', body, createdAt: now() })
   }
 
-  const target = await chat.findPaymentTarget(input.channel, input.ref)
   if (!target) {
     await reply('Todavía no tengo un pedido tuyo pendiente de pago. Cuando hagas tu pedido aquí en el chat, te paso los datos de Yape y ahí subes la captura. Escribe «quiero hacer un pedido» para empezar.')
     return result
   }
   if (target.paymentStatus === 'paid') {
     await reply(`Tu pedido ${target.code} ya figura como pagado. ¡Gracias! Te avisamos cuando esté listo.`)
+    return result
+  }
+  if (target.paymentStatus === 'pending') {
+    await reply(`Ya tenemos la captura del pago de tu pedido ${target.code}. El equipo está verificando el pago y te confirma por aquí; no necesitas pagar de nuevo.`)
     return result
   }
 
@@ -123,14 +129,12 @@ export async function handlePaymentProof(
   }
 
   try {
-    const paid = await chat.recordPayment({ orderId: target.orderId, conversationId: target.conversationId, proofPath, operation })
-    if (paid.status === 'in_production') {
-      await reply(`¡Listo, recibimos tu pago de ${money(target.total)}! Tu pedido ${paid.code} ya está en producción. Te avisamos cuando esté listo para la entrega. ¡Gracias por elegir Woodland!`)
-    } else {
-      await reply(`¡Listo, recibimos tu pago de ${money(target.total)}! Tu pedido ${paid.code} quedó pagado; el equipo termina de confirmarlo y te escribe con la fecha de entrega. ¡Gracias por elegir Woodland!`)
-      await chat.handoff(target.conversationId, `Pedido ${paid.code} pagado por Yape, pero no se pudo confirmar solo (revisar stock).`)
-      result.status = 'needs_human'
-    }
+    // La captura no prueba que el dinero llegó (puede estar editada): el pago queda por verificar y la administración lo
+    // aprueba en el panel después de revisar la app de Yape o Plin. Recién entonces el pedido pasa a producción.
+    const saved = await chat.recordPayment({ orderId: target.orderId, conversationId: target.conversationId, proofPath: proofPath!, operation })
+    await reply(`¡Gracias! Recibí la captura de tu pago de ${money(target.total)} para el pedido ${saved.code}. El equipo verifica el pago en Yape o Plin y te confirma por aquí; apenas se confirme, tu pedido pasa a producción.`)
+    await chat.handoff(target.conversationId, `Pedido ${saved.code}: verificar en la app el pago de ${money(target.total)} (${operation.provider} ${operation.code}) y aprobarlo o rechazarlo en el panel.`)
+    result.status = 'needs_human'
   } catch (err) {
     console.error(`[pago] ${(err as Error).message}`)
     await reply('Recibí tu captura, pero tuve un problema para registrar el pago en este momento. Ya dejé el aviso al equipo para que lo revise; no necesitas pagar de nuevo.')

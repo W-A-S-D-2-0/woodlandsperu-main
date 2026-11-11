@@ -47,6 +47,7 @@ function fakeData(): PanelData {
     getOrder: vi.fn(async () => ({ id: ID }) as never),
     createDirectOrder: vi.fn(async () => 'order-9'),
     confirmOrder: vi.fn(async () => {}),
+    reviewPayment: vi.fn(async () => {}),
     setOrderStatus: vi.fn(async () => {}),
     dispatchOrder: vi.fn(async () => {}),
     cancelOrder: vi.fn(async () => {}),

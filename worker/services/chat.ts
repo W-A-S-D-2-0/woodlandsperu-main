@@ -159,6 +159,7 @@ export async function handleCustomerMessage(services: ChatServices, message: Cus
     })
     await reply(turn.reply)
     if (turn.quote) await chat.linkQuote(recorded.conversationId, turn.quote.quoteId)
+    if (turn.order) await chat.linkOrder(recorded.conversationId, turn.order.orderId)
     if (turn.handoffReason && result.status !== 'needs_human') await handoff(turn.handoffReason)
   } catch (err) {
     // Nunca dejar al cliente sin respuesta: se disculpa, se anota para el equipo y puede reintentar.

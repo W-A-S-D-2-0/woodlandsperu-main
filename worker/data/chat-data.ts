@@ -79,15 +79,17 @@ export interface ChatData {
   info(conversationId: string): Promise<ConversationInfo | null>
   handoff(conversationId: string, reason: string): Promise<void>
   linkQuote(conversationId: string, quoteId: string): Promise<void>
-  /** El último pedido que Teca registró en esta conversación, o null si no hay. */
+  /** Guarda el pedido que Teca registró en la conversación: es el único que se puede pagar desde ella. */
+  linkOrder(conversationId: string, orderId: string): Promise<void>
+  /** El pedido guardado en esta conversación (ver `linkOrder`), o null si no hay. */
   findPaymentTarget(channel: ChatChannel, ref: string): Promise<PaymentTarget | null>
-  /** Guarda la captura y registra el pago: el pedido queda pagado, confirmado y en producción. */
   /** ¿Ya hay un pago registrado con ese número de operación de Yape o Plin? */
   operationUsed(provider: 'yape' | 'plin', code: string): Promise<boolean>
   /** Guarda la captura en el bucket privado y devuelve su ruta. `folder` agrupa las capturas de una misma conversación. */
   storeProof(image: ProofImage, folder: string): Promise<string>
   /** La imagen de un mensaje de esa conversación (web: `ref` es el hash del token). Null si no existe o no es de esa conversación. */
   readAttachment(input: { messageId: number; channel: ChatChannel; ref: string }): Promise<{ bytes: Uint8Array; contentType: string } | null>
+  /** Guarda el pago de la captura: el pedido queda con el pago por verificar hasta que la administración lo apruebe. */
   recordPayment(input: { orderId: string; conversationId: string; proofPath: string; operation?: { provider: 'yape' | 'plin'; code: string } }): Promise<PaymentResult>
   /** Registra una cita con la administración. Lanza ChatDataError si la hora ya fue tomada o los datos no son válidos. */
   bookAppointment(input: { ref: string; name: string; phone: string; startsAt: string }): Promise<BookedAppointment>

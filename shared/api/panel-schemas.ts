@@ -87,6 +87,9 @@ export const convertQuoteBody = z.object({
 
 export const confirmOrderBody = z.object({ customerConfirmed: z.boolean() })
 
+/** La administración revisó la app de Yape o Plin: el pago de la captura llegó (`approved`) o no. */
+export const reviewPaymentBody = z.object({ approved: z.boolean() })
+
 /** Cambios directos permitidos: el resto de estados pasa por confirmar, despachar o cancelar. */
 export const orderStatusBody = z.object({ status: z.enum(['in_production', 'ready']) })
 

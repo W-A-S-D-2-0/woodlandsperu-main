@@ -24,6 +24,7 @@ import {
   productPatch,
   quoteItemPriceBody,
   quoteListQuery,
+  reviewPaymentBody,
   reportQuery,
   sendQuoteBody,
   variantPatch,
@@ -224,6 +225,8 @@ export function adminRoutes(
     }))
     .patch('/orders/:id', admin, withIdBody(orderPatch, async (c, d, id, body) => (await d.updateOrder(id, body), ok(c))))
     .post('/orders/:id/confirm', admin, withIdBody(confirmOrderBody, async (c, d, id, body) => (await d.confirmOrder(id, body.customerConfirmed), ok(c))))
+    // Pago por verificar (captura del chat): solo administración, después de revisar la app de Yape o Plin.
+    .post('/orders/:id/payment/review', admin, withIdBody(reviewPaymentBody, async (c, d, id, body) => (await d.reviewPayment(id, body.approved), ok(c))))
     .post('/orders/:id/status', admin, withIdBody(orderStatusBody, async (c, d, id, body) => (await d.setOrderStatus(id, body.status), ok(c))))
     .post('/orders/:id/dispatch', admin, withIdBody(dispatchOrderBody, async (c, d, id, body) => (await d.dispatchOrder(id, body.finalStatus), ok(c))))
     .post('/orders/:id/cancel', admin, withIdBody(cancelOrderBody, async (c, d, id, body) => (await d.cancelOrder(id, body.reason), ok(c))))
