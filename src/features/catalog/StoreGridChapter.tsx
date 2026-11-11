@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogProduct } from '../../../shared/api/contracts'
 import { Container } from '../../components/ui/Container'
-import { collectionFullName, collectionLabel } from '../../content/collections'
+import { collectionFullName, collectionLabel, collectionTitle } from '../../content/collections'
 import { modelPhotos } from '../../content/model-photos'
 import { modelStories } from '../../content/model-stories'
 import { ModelFrame } from './ModelFrame'
 
 /**
- * Capítulo 5 · Colección Woodland Signature / The Master Serie. El catálogo real en cuadrícula de tienda (estilo de la
+ * Capítulo 5 · Colección Woodland Signature / The Master Series. El catálogo real en cuadrícula de tienda (estilo de la
  * referencia que envió Brigitte, teakhaus.com): foto, colección y nombre (sin precios ni botón de pedido, pedido del
  * equipo 2026-11-10). Tocar la tarjeta abre la ficha del modelo (apodo, descripción, medidas y precios), y desde ella
  * «Pedir esta tabla» abre en el chat su tarjeta de pedido, con todas sus medidas para elegir. Conserva `catalog-pan-title` porque Teca lleva al cliente
@@ -19,6 +19,8 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
   const [chosen, setChosen] = useState('')
   const active = collections.some(([slug]) => slug === chosen) ? chosen : (collections[0]?.[0] ?? '')
   const shown = active ? products.filter((p) => p.category?.slug === active) : products
+  const activeName = collections.find(([slug]) => slug === active)?.[1] ?? ''
+  const activeTitle = active ? collectionTitle(active, activeName) : 'Colección Woodland Signature / The Master Series'
 
   // Las tarjetas entran cuando la cuadrícula llega a la pantalla, y otra vez al cambiar de colección.
   const gridRef = useRef<HTMLDivElement>(null)
@@ -36,10 +38,9 @@ export function StoreGridChapter({ products }: { products: CatalogProduct[] }) {
   return (
     <section className="bg-marfil py-16 text-carbon sm:py-24" aria-labelledby="catalog-pan-title">
       <Container>
-        <p className="text-center text-xs font-semibold tracking-[0.28em] text-madera-700 uppercase">Colecciones Woodland</p>
-        <h2 id="catalog-pan-title" className="title-script mt-3 text-center text-4xl sm:text-5xl">
-          <span className="block">Colección Woodland Signature /</span>
-          <span className="block">The Master Serie</span>
+        {/* El título cambia con la colección elegida. En una sola línea (más chica) en pantallas anchas; en el celular se acomoda sola. */}
+        <h2 id="catalog-pan-title" className="title-script text-center text-3xl sm:text-4xl lg:whitespace-nowrap">
+          {activeTitle}
         </h2>
         <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-semibold tracking-[0.28em] text-carbon-600 uppercase sm:text-[13px]">
           {['Piezas con origen peruano', 'Artesanía de autor', 'Origen auténtico'].map((phrase, i) => (

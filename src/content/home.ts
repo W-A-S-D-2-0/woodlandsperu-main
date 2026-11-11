@@ -118,9 +118,9 @@ export const homeContent = {
     flagship: {
       name: 'Moshaco',
       label: 'Nuestra pieza insignia',
+      // El segundo párrafo («Una propuesta que une diseño…») se quitó a pedido del equipo (2026-11-11).
       paragraphs: [
         'El modelo más emblemático de Woodland. Una pieza de carácter y personalidad, donde la nobleza de la teca y la maestría artesanal se encuentran en un diseño único.',
-        'Una propuesta que une diseño, sostenibilidad y origen. Desde nuestras propias plantaciones forestales en San Martín, impulsamos la reforestación de la Amazonía peruana, dando vida a piezas que celebran el valor de nuestra madera y contribuyen a regenerar nuestros bosques.',
       ],
     },
     closingLine: 'De nuestro bosque a tu mesa.',

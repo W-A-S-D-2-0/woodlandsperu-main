@@ -75,8 +75,10 @@ export const engravingLimits = { line1: 24, line2: 32 } as const
 
 export const engravingContent = {
   eyebrow: 'Hecha para ti',
-  title: 'Escribe lo que quieras grabar y míralo nacer en la tabla.',
-  body: 'Un nombre, una frase, una fecha. Lo que escribas llega a tu pedido tal cual, y nuestro equipo te confirma cómo quedará antes de producir.',
+  // Textos del equipo (2026-11-11): título en mayúsculas, remate en manuscrita y una línea de apoyo.
+  title: 'Diseña. Personaliza. Deja tu huella.',
+  remate: 'Escribe tu mensaje y visualiza cómo cobra vida en la madera.',
+  body: 'Un nombre, una frase, una dedicatoria o un logo.',
   placeholder: 'Tu nombre aquí',
   boardNote: 'Vista de referencia. El grabado final lo confirma nuestro equipo antes de producir.',
   cta: 'Pedir esta tabla',

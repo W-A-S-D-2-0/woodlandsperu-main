@@ -21,7 +21,7 @@ export function ClosingChapter() {
         <h2 id="closing-title" className="title-script max-w-3xl text-5xl leading-[1.02] text-marfil sm:text-7xl">
           {/* Frase de Brigitte (2026-11-11). */}
           El nuevo lujo;
-          <span className="text-shimmer block">de nuestras plantaciones a tu mesa.</span>
+          <span className="block">de nuestras plantaciones a tu mesa.</span>
         </h2>
         <p className="max-w-xl text-lg leading-relaxed text-beige/85">{closing.body}</p>
 

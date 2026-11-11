@@ -298,10 +298,6 @@ export function EngravingChapter() {
   const size1 = clean ? engravingFontSize(clean.line1, clean.font, 'line1', writeShape.room, clean.sizes, !!clean.line2) : 0
   const size2 = clean ? engravingFontSize(clean.line2, clean.font, 'line2', writeShape.room, clean.sizes, true) : 0
   const sample = values.line1.trim() || 'Andrea'
-  // «Escribe lo que quieras grabar» + «y míralo nacer en la tabla.»: se parte en la última « y ».
-  const cut = engravingContent.title.lastIndexOf(' y ')
-  const titleStart = cut > 0 ? engravingContent.title.slice(0, cut) : engravingContent.title
-  const titleEnd = cut > 0 ? engravingContent.title.slice(cut + 1) : ''
   // Resumen de lo ya elegido, para que se sepa qué hay dentro de «Más opciones» sin abrirlo.
   const choicesSummary = [
     engravingPositions.find((p) => p.value === values.position)?.label,
@@ -339,9 +335,9 @@ export function EngravingChapter() {
           <div>
             <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">{engravingContent.eyebrow}</p>
             <h2 id="engrave-title" className="mt-4 font-sans text-2xl leading-snug font-semibold tracking-[0.14em] text-carbon uppercase sm:text-3xl">
-              {/* Misma letra que «Un nombre, una frase, una fecha» (sans en mayúsculas), al tamaño del título; el remate en manuscrita. */}
-              {titleStart}
-              {titleEnd && <span className="title-script mt-1 block text-4xl leading-tight tracking-normal text-madera-700 normal-case sm:text-5xl">{titleEnd}</span>}
+              {/* Título en sans y mayúsculas; el remate, en manuscrita. */}
+              {engravingContent.title}
+              <span className="title-script mt-2 block text-3xl leading-tight tracking-normal text-madera-700 normal-case sm:text-4xl">{engravingContent.remate}</span>
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-carbon-600">{engravingContent.body}</p>
           </div>

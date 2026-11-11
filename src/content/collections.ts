@@ -17,3 +17,16 @@ export function collectionFullName(slug: string, name: string): string {
   const label = collectionLabels[slug]
   return label ? `Colección ${label}` : name
 }
+
+/**
+ * Título grande del catálogo según la colección elegida (nombres que dio el equipo, 2026-11-11). Si una colección no
+ * tiene título propio se usa su nombre completo.
+ */
+const collectionTitles: Record<string, string> = {
+  'parrilla-y-cocina': 'Colección Woodland Signature / The Master Series',
+  'piqueo-y-servir': 'Colección Encuentros / The Social Series',
+}
+
+export function collectionTitle(slug: string, name: string): string {
+  return collectionTitles[slug] ?? collectionFullName(slug, name)
+}
