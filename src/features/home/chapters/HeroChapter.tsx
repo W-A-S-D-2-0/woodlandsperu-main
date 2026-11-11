@@ -3,11 +3,12 @@ import { modelPhotos } from '../../../content/model-photos'
 
 /**
  * Portada · «Sostenibilidad hecha lujo» sobre la foto de Moshaco, la tabla más vendida de Woodland (catálogo
- * «The Woodland Experience»). Sin botones: el catálogo empieza justo debajo.
+ * «The Woodland Experience»), con su texto de pieza insignia. Sin botones: el catálogo empieza justo debajo.
  */
 export function HeroChapter() {
   const photo = modelPhotos.moshaco!
   const { hero } = homeContent
+  const { flagship } = hero
   const [first = '', ...rest] = hero.title.split(' ')
 
   return (
@@ -21,20 +22,25 @@ export function HeroChapter() {
         className="absolute inset-0 -z-20 h-full w-full animate-unzoom object-cover object-[40%_60%]"
       />
       {/* Sombra para que el texto se lea sobre la foto, sin tapar la tabla. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(34_32_28/0.82)_0%,rgb(34_32_28/0.45)_45%,transparent_75%),linear-gradient(0deg,rgb(34_32_28/0.7)_0%,transparent_45%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(34_32_28/0.85)_0%,rgb(34_32_28/0.62)_50%,transparent_80%),linear-gradient(0deg,rgb(34_32_28/0.7)_0%,transparent_45%)]" />
 
       <div className="mx-auto w-full max-w-6xl px-5 pt-24 pb-14 sm:px-8 sm:pb-20">
-        <p className="animate-rise text-xs font-semibold tracking-[0.28em] text-ambar uppercase">{hero.eyebrow}</p>
-        <h1 id="hero-title" className="title-script mt-4 animate-settle text-5xl leading-[0.98] text-marfil [animation-delay:60ms] sm:text-7xl">
+        <h1 id="hero-title" className="title-script animate-settle text-5xl leading-[0.98] text-marfil sm:text-7xl">
           <span className="block">{first}</span>
           <span className="block text-ambar">{rest.join(' ')}</span>
         </h1>
-        <p className="mt-5 max-w-lg animate-rise text-base leading-relaxed text-marfil/85 [animation-delay:140ms] sm:text-lg">{hero.body}</p>
 
         {/* Moshaco, la tabla de la foto. */}
-        <p className="mt-8 animate-rise text-sm text-marfil/85 [animation-delay:200ms] sm:text-base">
-          Nuestro modelo más reconocido: <span className="title-script text-2xl text-marfil/90 sm:text-[1.75rem]">Moshaco, Seductor Don Juan.</span>
+        <p className="mt-6 animate-rise text-xs font-semibold tracking-[0.28em] text-ambar uppercase [animation-delay:120ms]">
+          {flagship.name} <span aria-hidden="true" className="mx-1.5 text-marfil/50">|</span> {flagship.label}
         </p>
+        <div className="mt-3 grid max-w-xl animate-rise gap-3 text-sm leading-relaxed text-marfil/85 [animation-delay:180ms] sm:text-base">
+          {flagship.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+
+        <p className="title-script mt-6 animate-rise text-3xl text-ambar [animation-delay:260ms] sm:text-4xl">{hero.closingLine}</p>
       </div>
     </section>
   )

@@ -114,6 +114,16 @@ export const homeContent = {
     primaryCta: { label: 'Ver los productos', chat: 'Ver los productos' },
     secondaryCta: { label: 'Pedido para mi empresa', chat: 'Quiero hacer un pedido para mi empresa' },
     badge: 'Piezas con origen peruano', // post DeaEJDTvF85: "WOODLAND PERÚ. Piezas con origen."
+    /** Moshaco en la portada y el remate (textos de Brigitte, 2026-11-11). */
+    flagship: {
+      name: 'Moshaco',
+      label: 'Nuestra pieza insignia',
+      paragraphs: [
+        'El modelo más emblemático de Woodland. Una pieza de carácter y personalidad, donde la nobleza de la teca y la maestría artesanal se encuentran en un diseño único.',
+        'Una propuesta que une diseño, sostenibilidad y origen. Desde nuestras propias plantaciones forestales en San Martín, impulsamos la reforestación de la Amazonía peruana, dando vida a piezas que celebran el valor de nuestra madera y contribuyen a regenerar nuestros bosques.',
+      ],
+    },
+    closingLine: 'De nuestro bosque a tu mesa.',
   },
   /** Atributos que la empresa publica sobre sus tablas. */
   highlights: [
@@ -139,6 +149,11 @@ export const homeContent = {
       { title: 'Llega a tu mesa', body: 'Piezas hechas para durar y para compartir.' },
     ],
     cta: { label: 'Conoce nuestra historia', to: '/nosotros' },
+  },
+  /** Cabecera de Nosotros (texto de Brigitte, 2026-11-11). */
+  aboutIntro: {
+    title: 'Del origen de la madera a la excelencia de cada pieza.',
+    body: 'Creamos tablas premium para parrilla, cocina, experiencias gastronómicas, y regalos corporativos, combinando madera de nuestros propios bosques de teca, diseño y maestría artesanal. Desarrollamos colecciones y proyectos personalizados para clientes particulares y corporativos.',
   },
   /** La plantación (página Nosotros). */
   seed: {
@@ -184,7 +199,7 @@ export const homeContent = {
     title: 'Una inversión que perdura.', // DdmvpUED7xP
     body: 'La calidad no termina con la venta. Cuando tu tabla necesite renovarse, la recibimos, la restauramos y te la devolvemos lista para muchos años más.', // DdmvpUED7xP
     points: [
-      { title: 'Garantía de por vida', body: 'Cada tabla se entrega con su certificado de garantía.' }, // catálogo oficial
+      { title: 'Garantía de por vida', body: 'Cada tabla se entrega con certificado de garantía.' }, // catálogo oficial
       { title: 'Mantenimiento gratuito al año', body: 'Una restauración gratuita cada año para que tu tabla luzca como nueva.' }, // catálogo oficial
       { title: 'Resistente por naturaleza', body: 'La teca resiste hongos, humedad y calor, y repele el agua, las grasas y las manchas.' }, // catálogo oficial
     ],

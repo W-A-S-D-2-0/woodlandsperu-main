@@ -3,20 +3,17 @@ import { brand } from '../../content/site'
 
 interface WordmarkProps {
   to?: string
-  tone?: 'dark' | 'light'
-  suffix?: string
 }
 
-/** Logotipo: ícono de anillos (PNG entregado por el equipo) y nombre en texto. Reemplazar por el vector oficial cuando exista. */
-export function Wordmark({ to = '/', tone = 'dark', suffix }: WordmarkProps) {
-  const color = tone === 'dark' ? 'text-nogal' : 'text-marfil'
+/**
+ * Logotipo original de Woodland Perú (entregado por el equipo, 2026-11-11): el sello de anillos y, al lado, el texto
+ * «WoodLand Peru · Sostenibilidad hecha lujo», recortados tal cual del logo oficial para que quepan en una fila.
+ */
+export function Wordmark({ to = '/' }: WordmarkProps) {
   return (
-    <Link to={to} className={`inline-flex items-center gap-2.5 ${color}`} aria-label={`${brand.name}, ir al inicio`}>
-      <img src="/images/brand/logo-mark.png" alt="" width={230} height={215} className="h-8 w-auto" />
-      <span className="flex items-baseline gap-2">
-        <span className="font-display text-xl font-semibold tracking-tight">Woodland</span>
-        <span className="text-[0.7rem] font-semibold tracking-[0.3em] uppercase opacity-80">{suffix ?? 'Perú'}</span>
-      </span>
+    <Link to={to} className="inline-flex items-center gap-2.5" aria-label={`${brand.name}, ir al inicio`}>
+      <img src="/images/brand/logo-sello.png" alt="" width={239} height={240} className="h-10 w-auto" />
+      <img src="/images/brand/logo-texto.png" alt="" width={738} height={127} className="h-7 w-auto" />
     </Link>
   )
 }

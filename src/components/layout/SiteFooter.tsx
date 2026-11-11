@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { brand, publicNav } from '../../content/site'
-import { ButtonLink } from '../ui/ButtonLink'
 import { Container } from '../ui/Container'
 import { Wordmark } from '../ui/Wordmark'
 
@@ -31,11 +30,6 @@ export function SiteFooter() {
           <Wordmark />
           <p className="mt-6 max-w-sm font-display text-3xl leading-tight text-carbon">{brand.slogan}</p>
           <p className="mt-3 max-w-sm text-sm text-carbon-600">{brand.tagline}</p>
-          <div className="mt-7">
-            <ButtonLink chat="Quiero hacer un pedido" arrow>
-              Hacer mi pedido
-            </ButtonLink>
-          </div>
         </div>
 
         <nav aria-label="Pie de página">

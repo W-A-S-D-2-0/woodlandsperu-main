@@ -4,8 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- El sello (lo usa la intro) y la foto de la portada empiezan a bajar antes que el JavaScript. -->
-    <link rel="preload" as="image" href="/images/brand/logo-mark.png" fetchpriority="high" />
+    <!-- La foto de la portada empieza a bajar antes que el JavaScript. -->
     <link rel="preload" as="image" href="/images/experience/moshaco.webp" fetchpriority="high" />
     <meta name="theme-color" content="#23382C" />
     <meta
@@ -13,35 +12,8 @@
       content="Woodland Perú: tablas artesanales de madera para parrilla, cocina y presentación de alimentos, y pedidos personalizados para empresas."
     />
     <title>Woodland Perú · Sostenibilidad hecha lujo.</title>
-    <!-- Mientras llega el CSS, la intro solo existe si toca mostrarla (sus estilos están en src/styles/index.css). -->
-    <style>
-      #intro { display: none; }
-      html.intro-on #intro { display: flex; position: fixed; inset: 0; z-index: 100; }
-    </style>
-    <script>
-      // Intro con el sello: una vez por sesión y nunca con «reducir movimiento». La quita IntroSplash (React).
-      try {
-        if (sessionStorage.getItem('woodland-intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.documentElement.classList.add('intro-off')
-        } else {
-          document.documentElement.classList.add('intro-on')
-        }
-      } catch (e) {
-        document.documentElement.classList.add('intro-off')
-      }
-    </script>
   </head>
   <body>
-    <div id="intro" aria-hidden="true">
-      <div class="intro-stage">
-        <span class="intro-ripple"></span>
-        <span class="intro-ripple intro-ripple-2"></span>
-        <img class="intro-mark" src="/images/brand/logo-mark.png" alt="" width="230" height="215" />
-      </div>
-      <p class="intro-name">Woodland <span>Perú</span></p>
-      <p class="intro-tagline">Sostenibilidad hecha lujo</p>
-      <span class="intro-progress"></span>
-    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

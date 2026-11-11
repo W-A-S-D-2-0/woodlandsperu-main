@@ -4,7 +4,6 @@ import { Container } from '../../components/ui/Container'
 import { Reveal } from '../../components/ui/Reveal'
 import { aboutPhotos } from '../../content/about-photos'
 import { homeContent, landingImages, type LandingImage } from '../../content/home'
-import { brand } from '../../content/site'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useScrollProgress } from '../../hooks/useScrollProgress'
 import { ClosingChapter } from './chapters/ClosingChapter'
@@ -13,8 +12,7 @@ import { ClosingChapter } from './chapters/ClosingChapter'
 function FramedPhoto({ image, className = '' }: { image: LandingImage | null; className?: string }) {
   if (!image) return null
   return (
-    <div className={`group relative ${className}`}>
-      <span aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl border border-madera/60 transition-transform duration-700 ease-suave group-hover:translate-x-5 group-hover:translate-y-5" />
+    <div className={`relative ${className}`}>
       <img
         src={image.src}
         alt={image.alt}
@@ -86,14 +84,15 @@ function PlantationBand() {
  */
 export function AboutPage() {
   useDocumentTitle('Nosotros')
-  const { origin, seed, grain, commitment, purpose } = homeContent
+  const { aboutIntro, origin, seed, grain, commitment, purpose } = homeContent
   // La foto de la teca joven se mueve al bajar.
   const distinctionRef = useScrollProgress<HTMLElement>('cross')
+  const purposeRef = useScrollProgress<HTMLElement>('cross')
 
   return (
     <>
-      <PageIntro eyebrow="Nosotros" title={brand.tagline} image={aboutPhotos.camino}>
-        {brand.description}
+      <PageIntro eyebrow="Nosotros" title={aboutIntro.title} image={aboutPhotos.camino}>
+        {aboutIntro.body}
       </PageIntro>
 
       {/* Origen: el año grande y la siembra. */}
@@ -115,12 +114,16 @@ export function AboutPage() {
       </section>
 
       {/* Propósito: reforestar la selva (catálogo oficial). */}
-      <section className="grain bg-beige/50 py-20 sm:py-28" aria-labelledby="about-purpose">
-        <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+      {/* La foto ocupa toda la mitad izquierda, de borde a borde y sin recuadro (pedido de Brigitte, 2026-11-11). */}
+      <section ref={purposeRef} className="chapter grain relative isolate overflow-hidden bg-beige/50" aria-labelledby="about-purpose">
+        <div className="relative h-80 overflow-hidden sm:h-[28rem] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-1/2">
+          <div className="parallax-photo absolute inset-0" style={{ '--shift': '-80px', '--zoom': '1.15' } as CSSProperties}>
+            <img src={aboutPhotos.plantones.src} alt={aboutPhotos.plantones.alt} width={aboutPhotos.plantones.width} height={aboutPhotos.plantones.height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          </div>
+        </div>
+        <Container className="grid items-center gap-14 py-20 sm:py-28 lg:min-h-[42rem] lg:grid-cols-2 lg:gap-20">
+          <div aria-hidden="true" className="hidden lg:block" />
           <Reveal>
-            <FramedPhoto image={aboutPhotos.plantones} />
-          </Reveal>
-          <Reveal index={1}>
             <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">{purpose.eyebrow}</p>
             <h2 id="about-purpose" className="title-script mt-4 text-3xl sm:text-5xl">
               {purpose.title}
