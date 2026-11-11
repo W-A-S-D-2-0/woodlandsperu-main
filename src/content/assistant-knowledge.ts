@@ -12,7 +12,7 @@ export const assistantKnowledge = {
     'Woodland Perú (razón social: Corporación Wood Land Peru S.A.C.) es una empresa familiar peruana.',
     'Su lema es "Sostenibilidad hecha lujo." y dice "Conocemos el producto desde la semilla".',
     'Todo empezó con la siembra de teca para reforestar la selva (año 2019). Sus bosques de reforestación propios están en San Martín.',
-    'Instagram: @woodland.peru.',
+    'Instagram: @woodland.peru. Facebook: Woodland Atelier (facebook.com/WoodlandAtelier). TikTok: @brigittegiraud726.',
     'Lleva 15 años reforestando en San Martín (Amazonía peruana) y gestiona su propia reforestadora (@reforestadorafuturoverde): hay trazabilidad desde la semilla hasta la pieza final. Con cada compra el cliente ayuda a seguir sembrando.',
     'Woodland publica que su teca cuenta con el respaldo de certificaciones de SERFOR y procesos food-friendly de estándar internacional; no se conocen más detalles, el equipo los confirma.',
     'La teca tiene aceites naturales que la protegen del calor, la humedad y los microorganismos; es resistente a hongos, humedad y calor, y repele el agua, las grasas y las manchas.',

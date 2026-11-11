@@ -7,8 +7,9 @@ import { homeContent, landingImages, type LandingImage } from '../../content/hom
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useScrollProgress } from '../../hooks/useScrollProgress'
 import { ClosingChapter } from './chapters/ClosingChapter'
+import { PlantationVideo } from './PlantationVideo'
 
-/** Foto con marco cobre desplazado detrás y elevación al pasar el cursor. Sin foto no ocupa espacio. */
+/** Foto con esquinas redondeadas y sombra, sin recuadro detrás. Sin foto no ocupa espacio. */
 function FramedPhoto({ image, className = '' }: { image: LandingImage | null; className?: string }) {
   if (!image) return null
   return (
@@ -85,8 +86,6 @@ function PlantationBand() {
 export function AboutPage() {
   useDocumentTitle('Nosotros')
   const { aboutIntro, origin, seed, grain, commitment, purpose } = homeContent
-  // La foto de la teca joven se mueve al bajar.
-  const distinctionRef = useScrollProgress<HTMLElement>('cross')
   const purposeRef = useScrollProgress<HTMLElement>('cross')
 
   return (
@@ -143,12 +142,8 @@ export function AboutPage() {
 
       <PlantationBand />
 
-      {/* La teca joven, sola y con parallax. Antes llevaba «Lo que nos distingue», que repetía lo ya dicho (Brigitte, 2026-11-10). */}
-      <section ref={distinctionRef} className="chapter relative isolate h-[60vh] min-h-80 overflow-hidden bg-nogal-800 sm:h-[75vh]" aria-label="Plantación de teca joven">
-        <div className="parallax-photo absolute inset-0" style={{ '--shift': '-120px', '--zoom': '1.25' } as CSSProperties}>
-          <img src={aboutPhotos.tecaJoven.src} alt={aboutPhotos.tecaJoven.alt} width={aboutPhotos.tecaJoven.width} height={aboutPhotos.tecaJoven.height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-        </div>
-      </section>
+      {/* Video de la plantación, sin textos (antes, la foto de la teca joven). */}
+      <PlantationVideo />
 
       {/* El oficio: dos fotos y los puntos del acabado. */}
       <section className="grain bg-linear-to-b from-marfil to-beige py-20 sm:py-28" aria-labelledby="about-craft">

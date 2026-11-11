@@ -13,6 +13,9 @@ export const brand = {
   description:
     'Tablas artesanales de madera para parrilla, cocina y presentación de alimentos, y pedidos personalizados para personas, restaurantes, hoteles y empresas.',
   instagram: { handle: '@woodland.peru', url: 'https://www.instagram.com/woodland.peru/' },
+  // Facebook y TikTok: enlaces entregados por el equipo (2026-11-11).
+  facebook: { handle: 'Woodland Atelier', url: 'https://www.facebook.com/WoodlandAtelier' },
+  tiktok: { handle: '@brigittegiraud726', url: 'https://www.tiktok.com/@brigittegiraud726' },
 } as const
 
 /**
