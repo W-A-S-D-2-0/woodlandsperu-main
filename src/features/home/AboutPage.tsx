@@ -1,10 +1,13 @@
+import type { CSSProperties } from 'react'
 import { PageIntro } from '../../components/layout/PageIntro'
 import { Container } from '../../components/ui/Container'
 import { Embers } from '../../components/ui/Embers'
 import { Reveal } from '../../components/ui/Reveal'
+import { aboutPhotos } from '../../content/about-photos'
 import { homeContent, landingImages, type LandingImage } from '../../content/home'
 import { brand } from '../../content/site'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { useScrollProgress } from '../../hooks/useScrollProgress'
 import { ClosingChapter } from './chapters/ClosingChapter'
 
 /** Foto con marco cobre desplazado detrás y elevación al pasar el cursor. Sin foto no ocupa espacio. */
@@ -27,6 +30,58 @@ function FramedPhoto({ image, className = '' }: { image: LandingImage | null; cl
   )
 }
 
+/** Foto con parallax suave: dentro de un marco redondeado, se desplaza más despacio que la página. */
+function ParallaxPhoto({ image, className = '', shift = '-70px' }: { image: LandingImage; className?: string; shift?: string }) {
+  return (
+    <div className={`relative overflow-hidden rounded-2xl shadow-[0_30px_50px_-30px_rgb(43_33_24/0.6)] ${className}`}>
+      <div className="parallax-photo absolute inset-0" style={{ '--shift': shift, '--zoom': '1.18' } as CSSProperties}>
+        <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" style={{ objectPosition: image.focus }} className="h-full w-full object-cover" />
+      </div>
+    </div>
+  )
+}
+
+/** Origen: dos fotos de la siembra, una sobre otra, que se mueven a distinta velocidad al bajar. */
+function SowingPhotos() {
+  const ref = useScrollProgress<HTMLDivElement>('cross')
+  return (
+    <div ref={ref} className="chapter relative pb-16 sm:pb-20">
+      <span aria-hidden="true" className="absolute top-6 left-6 h-[78%] w-[66%] rounded-2xl border border-madera/60" />
+      <ParallaxPhoto image={aboutPhotos.siembraManos} className="relative aspect-[4/5] w-[72%]" shift="-60px" />
+      <div className="depth absolute right-0 bottom-0 w-[46%]" style={{ '--dy': '-48px' } as CSSProperties}>
+        <ParallaxPhoto image={aboutPhotos.siembraLadera} className="aspect-[3/5] ring-8 ring-marfil" shift="-40px" />
+      </div>
+    </div>
+  )
+}
+
+/** Franja de la plantación: dos fotos grandes con parallax a distinta velocidad. */
+function PlantationBand() {
+  const ref = useScrollProgress<HTMLElement>('cross')
+  return (
+    <section ref={ref} className="chapter bg-marfil py-20 sm:py-28" aria-labelledby="about-plantation">
+      <Container>
+        <Reveal className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Nuestra plantación</p>
+          <h2 id="about-plantation" className="title-script mt-4 text-4xl sm:text-5xl">
+            Teca que crece en San Martín.
+          </h2>
+        </Reveal>
+        <div className="mt-12 grid gap-5 sm:grid-cols-[1fr_1.6fr] sm:gap-6">
+          <Reveal>
+            <ParallaxPhoto image={aboutPhotos.hilera} className="aspect-[3/4] sm:aspect-auto sm:h-full sm:min-h-[28rem]" shift="-90px" />
+          </Reveal>
+          <Reveal index={1}>
+            <div className="depth" style={{ '--dy': '-36px' } as CSSProperties}>
+              <ParallaxPhoto image={aboutPhotos.cielo} className="aspect-[4/3]" shift="-60px" />
+            </div>
+          </Reveal>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
 /**
  * Nosotros. Solo usa lo que Woodland publicó (ver `content/home.ts`): origen en 2019, siembra propia en
  * San Martín, oficio artesanal, atributos y compromiso. No hay sección de equipo porque aún no hay
@@ -35,14 +90,16 @@ function FramedPhoto({ image, className = '' }: { image: LandingImage | null; cl
 export function AboutPage() {
   useDocumentTitle('Nosotros')
   const { origin, seed, grain, highlights, commitment, purpose } = homeContent
+  // «Lo que nos distingue» va sobre la foto de la teca joven, que se mueve al bajar.
+  const distinctionRef = useScrollProgress<HTMLElement>('cross')
 
   return (
     <>
-      <PageIntro eyebrow="Nosotros" title={brand.tagline}>
+      <PageIntro eyebrow="Nosotros" title={brand.tagline} image={aboutPhotos.camino}>
         {brand.description}
       </PageIntro>
 
-      {/* Origen: el año grande y la plantación. */}
+      {/* Origen: el año grande y la siembra. */}
       <section className="grain bg-marfil py-20 sm:py-28" aria-labelledby="about-origin">
         <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
           <Reveal>
@@ -55,7 +112,7 @@ export function AboutPage() {
             <p className="mt-4 max-w-md text-lg leading-relaxed text-carbon-600">{seed.lines[1]}</p>
           </Reveal>
           <Reveal index={1}>
-            <FramedPhoto image={landingImages.plantation} />
+            <SowingPhotos />
           </Reveal>
         </Container>
       </section>
@@ -64,7 +121,7 @@ export function AboutPage() {
       <section className="grain bg-beige/50 py-20 sm:py-28" aria-labelledby="about-purpose">
         <Container className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
           <Reveal>
-            <FramedPhoto image={landingImages.purpose} />
+            <FramedPhoto image={aboutPhotos.plantones} />
           </Reveal>
           <Reveal index={1}>
             <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">{purpose.eyebrow}</p>
@@ -84,8 +141,14 @@ export function AboutPage() {
         </Container>
       </section>
 
-      {/* Atributos publicados por la empresa. */}
-      <section className="surface-warm grain relative isolate overflow-hidden py-20 text-beige sm:py-28" aria-labelledby="about-highlights">
+      <PlantationBand />
+
+      {/* Atributos publicados por la empresa, sobre la teca joven (antes, fondo marrón). */}
+      <section ref={distinctionRef} className="chapter relative isolate overflow-hidden bg-nogal-800 py-20 text-beige sm:py-28" aria-labelledby="about-highlights">
+        <div aria-hidden="true" className="parallax-photo absolute inset-0 -z-20" style={{ '--shift': '-120px', '--zoom': '1.25' } as CSSProperties}>
+          <img src={aboutPhotos.tecaJoven.src} alt="" width={aboutPhotos.tecaJoven.width} height={aboutPhotos.tecaJoven.height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-nogal-800/75" />
         <Embers />
         <Container className="relative">
           <p className="text-xs font-semibold tracking-[0.22em] text-ambar uppercase">Lo que nos distingue</p>
@@ -94,7 +157,7 @@ export function AboutPage() {
           </h2>
           <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {highlights.map((item, index) => (
-              <Reveal as="li" key={item} index={index % 3} className="lift flex items-center gap-4 rounded-2xl border border-beige/15 bg-nogal-800/60 p-5">
+              <Reveal as="li" key={item} index={index % 3} className="lift flex items-center gap-4 rounded-2xl border border-beige/15 bg-nogal-800/70 p-5 backdrop-blur-sm">
                 <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brasa font-display text-lg font-semibold text-nogal-800">
                   {index + 1}
                 </span>

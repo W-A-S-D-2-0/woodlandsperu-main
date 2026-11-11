@@ -962,3 +962,11 @@ html.intro-on {
     transform: none;
   }
 }
+
+/* Foto con parallax: se desplaza con el progreso de scroll (--p, de useScrollProgress) más despacio que la página.
+   --shift es el recorrido total y --zoom agranda la foto para que nunca asomen sus bordes. Sin JavaScript o con
+   «reducir movimiento», --p queda en 1 (clase .chapter) y la foto se queda quieta. */
+.parallax-photo {
+  transform: translate3d(0, calc((var(--p) - 0.5) * var(--shift, -80px)), 0) scale(var(--zoom, 1.15));
+  will-change: transform;
+}

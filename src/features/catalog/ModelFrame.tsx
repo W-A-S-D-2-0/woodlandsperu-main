@@ -26,7 +26,7 @@ export function ModelFrame({ product, onClose }: { product: CatalogProduct; onCl
   const photo = modelPhotos[product.slug]
   const story = modelStories[product.slug]
   const [bare, setBare] = useState(false)
-  const image = bare && photo?.bare ? { src: photo.bare.src, alt: `Tabla ${product.name} sola, sin comida` } : photo ? { src: photo.src, alt: photo.alt } : null
+  const image = bare && photo?.bare ? { src: photo.bare.src, alt: `Pieza original: tabla ${product.name} sola, sin comida` } : photo ? { src: photo.src, alt: photo.alt } : null
   const many = product.variants.length > 1
   const titleId = `model-frame-${product.slug}`
 
@@ -67,14 +67,14 @@ export function ModelFrame({ product, onClose }: { product: CatalogProduct; onCl
       </button>
 
       <div className="grid md:grid-cols-2">
-        {/* Foto: servida o la tabla sola. */}
+        {/* Foto: «Como se verá» (servida) o «Pieza original» (la tabla sola). */}
         <div className="bg-beige/40">
           {image && <img key={image.src} src={image.src} alt={image.alt} className="aspect-[16/10] w-full animate-chip-in object-cover md:aspect-square" />}
           {photo?.bare && (
             <div role="group" aria-label="Foto" className="flex justify-center gap-2 p-3">
               {[
-                { label: 'Servida', value: false },
-                { label: 'La tabla sola', value: true },
+                { label: 'Como se verá', value: false },
+                { label: 'Pieza original', value: true },
               ].map((option) => (
                 <button
                   key={option.label}

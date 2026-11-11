@@ -338,10 +338,10 @@ export function EngravingChapter() {
         <div className="grid min-w-0 gap-7 [&>*]:min-w-0">
           <div>
             <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">{engravingContent.eyebrow}</p>
-            <h2 id="engrave-title" className="mt-4 font-display text-3xl leading-tight text-carbon sm:text-4xl">
-              {/* La frase larga se lee mejor en la letra de títulos; solo el remate va en manuscrita. */}
+            <h2 id="engrave-title" className="mt-4 font-sans text-2xl leading-snug font-semibold tracking-[0.14em] text-carbon uppercase sm:text-3xl">
+              {/* Misma letra que «Un nombre, una frase, una fecha» (sans en mayúsculas), al tamaño del título; el remate en manuscrita. */}
               {titleStart}
-              {titleEnd && <span className="title-script block text-4xl leading-tight text-madera-700 sm:text-5xl">{titleEnd}</span>}
+              {titleEnd && <span className="title-script mt-1 block text-4xl leading-tight tracking-normal text-madera-700 normal-case sm:text-5xl">{titleEnd}</span>}
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-carbon-600">{engravingContent.body}</p>
           </div>
