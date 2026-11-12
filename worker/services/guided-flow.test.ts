@@ -95,11 +95,9 @@ describe('pedido paso a paso sin IA', () => {
     expect(done.out.call?.args).toMatchObject({ items: [{ customization: 'Ana · centro' }] })
   })
 
-  it('el depósito aún no está disponible: avisa y vuelve a ofrecer el resumen sin crear el pedido', async () => {
+  it('elegir Depósito también confirma el pedido y lo registra', async () => {
     const { out } = await chat(...UP_TO_DATA, WITH_NAME, 'Depósito')
-    expect(out.call).toBeUndefined()
-    expect(out.text).toMatch(/depósito no está disponible/)
-    expect(out.text).toContain('Este es tu pedido')
+    expect(out.call?.name).toBe('create_order')
   })
 
   it('«agregar otra tabla» vuelve a los modelos y el resumen junta todo', async () => {

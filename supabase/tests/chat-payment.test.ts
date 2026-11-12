@@ -71,6 +71,18 @@ describe('record_chat_payment', () => {
     await expect(payWith(second, 'yape', '90000001')).resolves.toMatchObject({ payment_status: 'pending' })
   })
 
+  it('un depósito o transferencia queda como depósito, por verificar, y su operación no se repite en el mismo banco', async () => {
+    const first = await newOrder()
+    const second = await newOrder()
+    await expect(payWith(first, 'bcp', '06094587')).resolves.toMatchObject({ payment_status: 'pending' })
+    const saved = (await as(db, service, () => db.query<Record<string, unknown>>('select method, provider, operation_code from public.order_payments where order_id = $1', [first]))).rows[0]
+    expect(saved).toEqual({ method: 'deposito', provider: 'bcp', operation_code: '06094587' })
+    expect(String((await order(first)).internal_notes)).toMatch(/depósito o transferencia/)
+
+    await expect(payWith(second, 'bcp', '06094587')).rejects.toThrow(/ya se usó en otro pedido/)
+    await expect(payWith(second, 'bbva', '06094587')).resolves.toMatchObject({ payment_status: 'pending' })
+  })
+
   it('la captura deja el pago por verificar: no lo marca pagado ni lo pasa a producción', async () => {
     const id = await newOrder()
     expect((await order(id)).status).toBe('confirmed')

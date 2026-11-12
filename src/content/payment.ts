@@ -73,10 +73,37 @@ export function detectPaymentChoice(text: string): PaymentChoice | null {
   return null
 }
 
-/** Cierre del pedido: las dos formas de pago. Por ahora solo Yape/Plin está activo. */
+/**
+ * Cuentas para pagar por depósito o transferencia (datos de la empresa, entregados por el equipo el 2026-11-12: por ahora
+ * solo BCP). No se inventan ni se cambian sin su OK. Se muestran al cliente que elige «Depósito».
+ */
+export interface BankAccount {
+  bank: 'BCP' | 'Interbank' | 'BBVA'
+  type: string
+  number: string
+  cci: string
+}
+
+export const bankAccounts: readonly BankAccount[] = [{ bank: 'BCP', type: 'Cuenta corriente en soles', number: '1946750179024', cci: '00219400675017902499' }]
+
+/** Solo dígitos, para comparar con lo que se ve en la constancia. */
+const digits = (value: string) => value.replace(/\D/g, '')
+
+/** Últimas 4 cifras de cada cuenta y de su CCI: es lo que muestran las constancias («**** 9024»). */
+export function bankAccountTails(): string[] {
+  return bankAccounts.flatMap((a) => [digits(a.number).slice(-4), digits(a.cci).slice(-4)])
+}
+
+export const depositConfigured = (): boolean => bankAccounts.length > 0
+
+/** Pago inmediato por depósito o transferencia: monto, cuentas y subida de la constancia. Null si no hay cuentas cargadas. */
+export function depositRequestText(code: string, amount: number): string | null {
+  if (!depositConfigured()) return null
+  const accounts = bankAccounts.map((a) => `• ${a.bank}, ${a.type}: ${a.number}\n• CCI (desde otro banco): ${a.cci}`).join('\n')
+  return `Paga por depósito o transferencia:\n\n• Monto: S/ ${amount.toFixed(2)}\n${accounts}\n• Concepto o referencia: ${code}\n\nToca «${PROOF_BUTTON_LABEL}» para subir la constancia del depósito o la transferencia; el equipo verifica el pago y te confirma tu pedido por aquí.`
+}
+
+/** Cierre del pedido: las dos formas de pago. */
 export function paymentChoiceText(): string {
   return `${PAYMENT_CHOICE_LABEL}\n\n• ${CHOICE_YAPE_PLIN}\n• ${CHOICE_DEPOSIT}\n\nElige una de las dos.`
 }
-
-/** Respuesta al elegir depósito mientras no esté disponible. */
-export const DEPOSIT_SOON_TEXT = `El pago por depósito todavía no está disponible aquí. Por ahora puedes pagar con Yape o Plin.\n\n${PAYMENT_CHOICE_LABEL}\n\n• ${CHOICE_YAPE_PLIN}\n• ${CHOICE_DEPOSIT}`

@@ -156,10 +156,15 @@ export interface OrderListItem {
   customer: Pick<CustomerRef, 'fullName' | 'companyName'> | null
 }
 
-/** Pago registrado de un pedido (hoy, Yape con captura desde el chat). */
+/** Pago registrado de un pedido, con la constancia que subió el cliente en el chat. */
 export interface OrderPayment {
   id: string
-  method: 'yape'
+  /** yape: Yape o Plin. deposito: depósito o transferencia bancaria. */
+  method: 'yape' | 'deposito'
+  /** yape, plin o el banco desde donde se pagó (bcp, interbank, bbva, scotiabank, banco); null en pagos antiguos. */
+  provider: string | null
+  /** Número de operación leído de la constancia; null si no se leyó. */
+  operationCode: string | null
   amount: number
   createdAt: string
   /** URL firmada (temporal) de la captura; null si no hay captura o no se pudo firmar. */

@@ -1,7 +1,7 @@
 import type { ChatMessage, ChatStatus } from '../../shared/api/chat'
-import type { ChatChannel, ChatData, PaymentTarget, ProofImage } from '../data/chat-data'
+import type { ChatChannel, ChatData, PaymentProvider, PaymentTarget, ProofImage } from '../data/chat-data'
 import type { ReceiptReader } from '../integrations/receipt-reader'
-import { PROOF_BUTTON_LABEL, yapePlin } from '../../src/content/payment'
+import { bankAccounts, bankAccountTails, PROOF_BUTTON_LABEL, yapePlin } from '../../src/content/payment'
 import { judgeReceipt, type ReceiptReading, type ReceiptVerdict } from './payment-receipt'
 
 /** Tamaño máximo de la captura. Una captura de pantalla de celular pesa mucho menos. */
@@ -25,7 +25,7 @@ function rejectionText(verdict: Exclude<ReceiptVerdict, 'ok'>, target: PaymentTa
   const retry = `Toca «${PROOF_BUTTON_LABEL}» (el clip junto al mensaje) para subir la captura correcta de tu pedido ${target.code}.`
   switch (verdict) {
     case 'not_receipt':
-      return `No pude reconocer esa imagen como una constancia de Yape o Plin. Sube la captura que te muestra la app después de pagar, con el monto y el número de operación.
+      return `No pude reconocer esa imagen como una constancia de pago. Sube la captura que te muestra la app de Yape, Plin o tu banco después de pagar, con el monto y el número de operación.
 
 ${retry}`
     case 'unreadable':
@@ -45,7 +45,11 @@ ${retry}`
 
 ${retry}`
     case 'wrong_recipient':
-      return `El pago de la captura no parece ir al número de Woodland (${yapePlin.number?.trim() ?? ''}). Revisa el destino y vuelve a subir la captura correcta. Ya avisé al equipo para que lo revise.
+      return reading.app === 'bank'
+        ? `La transferencia de la captura no parece ir a la cuenta de Woodland (${bankAccounts.map((a) => `${a.bank} ${a.number}`).join(', ')}). Revisa la cuenta de destino y vuelve a subir la captura correcta. Ya avisé al equipo para que lo revise.
+
+${retry}`
+        : `El pago de la captura no parece ir al número de Woodland (${yapePlin.number?.trim() ?? ''}). Revisa el destino y vuelve a subir la captura correcta. Ya avisé al equipo para que lo revise.
 
 ${retry}`
   }
@@ -54,8 +58,16 @@ ${retry}`
 /** Lo que se le anota al equipo cuando la captura no coincide con el pedido. */
 const HANDOFF_REASON = {
   wrong_amount: (target: PaymentTarget, reading: ReceiptReading) => `monto ${money(reading.amount ?? 0)} en vez de ${money(target.total)}`,
-  wrong_recipient: () => 'destino distinto al número de Woodland',
+  wrong_recipient: (_target: PaymentTarget, reading: ReceiptReading) => (reading.app === 'bank' ? `cuenta de destino terminada en ${reading.accountTail ?? '?'}, distinta a la de Woodland` : 'destino distinto al número de Woodland'),
   wrong_message: (target: PaymentTarget, reading: ReceiptReading) => `el mensaje del pago (${reading.message ?? 'vacío'}) no nombra el pedido ${target.code}`,
+}
+
+/** Cómo se muestra el medio de pago al cliente y al equipo. */
+export function methodLabel(provider: PaymentProvider): string {
+  const banks: Record<string, string> = { bcp: 'BCP', interbank: 'Interbank', bbva: 'BBVA', scotiabank: 'Scotiabank' }
+  if (provider === 'yape') return 'Yape'
+  if (provider === 'plin') return 'Plin'
+  return banks[provider] ? `depósito o transferencia desde ${banks[provider]}` : 'depósito o transferencia bancaria'
 }
 
 export interface ProofResult {
@@ -90,7 +102,7 @@ export async function handlePaymentProof(
   }
 
   if (!target) {
-    await reply('Todavía no tengo un pedido tuyo pendiente de pago. Cuando hagas tu pedido aquí en el chat, te paso los datos de Yape y ahí subes la captura. Escribe «quiero hacer un pedido» para empezar.')
+    await reply('Todavía no tengo un pedido tuyo pendiente de pago. Cuando hagas tu pedido aquí en el chat, te paso los datos de pago (Yape, Plin o depósito) y ahí subes la captura. Escribe «quiero hacer un pedido» para empezar.')
     return result
   }
   if (target.paymentStatus === 'paid') {
@@ -102,14 +114,14 @@ export async function handlePaymentProof(
     return result
   }
 
-  // El pago solo se acepta si la captura es una constancia de Yape o Plin que pasa todas las revisiones: monto exacto,
+  // El pago solo se acepta si la captura es una constancia (Yape, Plin o depósito/transferencia) que pasa todas las revisiones: monto exacto,
   // número del pedido en el mensaje del pago y número de operación sin usar. Si no se puede revisar, no se acepta.
   const reading = services.read ? await services.read(input.image) : null
   if (!reading) {
     await reply(`No pude revisar tu captura en este momento. Inténtalo de nuevo en un minuto; si el problema sigue, el equipo te ayuda con tu pedido ${target.code}.\n\nToca «${PROOF_BUTTON_LABEL}» (el clip junto al mensaje) para subirla otra vez.`)
     return result
   }
-  const verdict = judgeReceipt(reading, { total: target.total, businessNumber: yapePlin.number, orderCode: target.code })
+  const verdict = judgeReceipt(reading, { total: target.total, businessNumber: yapePlin.number, orderCode: target.code, accountTails: bankAccountTails() })
   if (verdict !== 'ok') {
     await reply(rejectionText(verdict, target, reading))
     // Si la constancia es de un pago real pero no coincide, el equipo lo ve en el panel.
@@ -120,7 +132,9 @@ export async function handlePaymentProof(
     return result
   }
   // La misma constancia no sirve para dos pedidos.
-  const operation = { provider: reading.app as 'yape' | 'plin', code: reading.operationCode! }
+  const operation = { provider: (reading.app === 'bank' ? reading.bank ?? 'banco' : reading.app) as PaymentProvider, code: reading.operationCode! }
+  const how = methodLabel(operation.provider)
+  const where = reading.app === 'bank' ? 'la cuenta del banco' : 'la app de Yape o Plin'
   if (await chat.operationUsed(operation.provider, operation.code)) {
     await reply(`Esa constancia de pago ya se usó en otro pedido. Sube la captura del pago de tu pedido ${target.code}.\n\nToca «${PROOF_BUTTON_LABEL}» (el clip junto al mensaje) para intentarlo de nuevo.`)
     await chat.handoff(target.conversationId, `Pedido ${target.code}: la captura repite un número de operación ya usado (${operation.provider} ${operation.code}).`)
@@ -130,10 +144,10 @@ export async function handlePaymentProof(
 
   try {
     // La captura no prueba que el dinero llegó (puede estar editada): el pago queda por verificar y la administración lo
-    // aprueba en el panel después de revisar la app de Yape o Plin. Recién entonces el pedido pasa a producción.
+    // aprueba en el panel después de revisar la app de Yape o Plin, o la cuenta del banco. Recién entonces el pedido pasa a producción.
     const saved = await chat.recordPayment({ orderId: target.orderId, conversationId: target.conversationId, proofPath: proofPath!, operation })
-    await reply(`¡Gracias! Recibí la captura de tu pago de ${money(target.total)} para el pedido ${saved.code}. El equipo verifica el pago en Yape o Plin y te confirma por aquí; apenas se confirme, tu pedido pasa a producción.`)
-    await chat.handoff(target.conversationId, `Pedido ${saved.code}: verificar en la app el pago de ${money(target.total)} (${operation.provider} ${operation.code}) y aprobarlo o rechazarlo en el panel.`)
+    await reply(`¡Gracias! Recibí la constancia de tu pago de ${money(target.total)} (${how}) para el pedido ${saved.code}. El equipo verifica el pago en ${where} y te confirma por aquí; apenas se confirme, tu pedido pasa a producción.`)
+    await chat.handoff(target.conversationId, `Pedido ${saved.code}: verificar en ${where} el pago de ${money(target.total)} (${how}, operación ${operation.code}) y aprobarlo o rechazarlo en el panel.`)
     result.status = 'needs_human'
   } catch (err) {
     console.error(`[pago] ${(err as Error).message}`)

@@ -411,7 +411,7 @@ export const createSupabasePanelData: PanelDataFactory = (env, accessToken) => {
       if (!row) return null
       const items = [...(row.items as Row[])].sort(bySortOrder).map(({ sort_order: _s, ...item }) => item)
       const paymentRows = check(
-        await db.from('order_payments').select('id, method, amount, proof_path, created_at').eq('order_id', id).order('created_at', { ascending: false }),
+        await db.from('order_payments').select('id, method, provider, operation_code, amount, proof_path, created_at').eq('order_id', id).order('created_at', { ascending: false }),
       ) as Row[]
       const payments = await Promise.all(
         paymentRows.map(async ({ proof_path, ...payment }) => {

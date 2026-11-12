@@ -322,10 +322,9 @@ function apply(step: Step, raw: string, f: Flow, catalog: CatalogResponse): stri
         f.cur = {}
         return null
       }
-      // Elegir cómo pagar es confirmar el pedido. El depósito aún no está disponible.
+      // Elegir cómo pagar (Yape/Plin o depósito) es confirmar el pedido.
       const choice = paysAtConfirm(f) ? detectPaymentChoice(text) : null
-      if (choice === 'deposit') return 'Por ahora el pago por depósito no está disponible aquí. Puedes pagar con Yape o Plin.'
-      if (choice === 'yape_plin') {
+      if (choice) {
         f.confirmed = true
         return null
       }

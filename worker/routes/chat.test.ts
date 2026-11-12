@@ -674,7 +674,7 @@ describe('POST /api/chat/payment-proof', () => {
     return app.request('/api/chat/payment-proof', { method: 'POST', body: form }, { APP_ENV: 'development' } as Env)
   }
   // Lo que lee la IA en una constancia de Yape correcta para el pedido de la prueba (S/ 200.00, PED-000012).
-  const proofReading = { isReceipt: true, app: 'yape' as const, amount: 200, recipientTail: '725', operationCode: '10000001', message: 'PED-000012' }
+  const proofReading = { isReceipt: true, app: 'yape' as const, bank: null, accountTail: null, amount: 200, recipientTail: '725', operationCode: '10000001', message: 'PED-000012' }
   const orderCall = { name: 'create_order' as const, args: { fullName: 'Ana', email: 'ana@example.com', items: [{ variantId: VARIANT, quantity: 2 }] } }
   const withOrder = async () => {
     const fake = fakeChat()
@@ -684,14 +684,23 @@ describe('POST /api/chat/payment-proof', () => {
     return { ...fake, app }
   }
 
-  it('al elegir Yape / Plin, Teca da los datos de pago y el botón de la captura; al elegir Depósito aún no está disponible', async () => {
+  it('al elegir Depósito, Teca da la cuenta del BCP, el CCI, el monto y el botón de la constancia', async () => {
     const fake = fakeChat()
     const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: withPaymentChoice(scripted({ text: '', call: orderCall })) })
     await send(app, 'Sí, confirmo el pedido')
     const deposit = ((await (await send(app, 'Depósito')).json()) as ChatResponse).messages.at(-1)?.body ?? ''
-    expect(deposit).toMatch(/depósito todavía no está disponible/)
-    expect(deposit).toContain('¿Cómo quieres pagar?')
-    expect(deposit).not.toContain('Subir captura de pago')
+    expect(deposit).toContain('Paga por depósito o transferencia')
+    expect(deposit).toContain('• Monto: S/ 200.00')
+    expect(deposit).toContain('BCP, Cuenta corriente en soles: 1946750179024')
+    expect(deposit).toContain('CCI (desde otro banco): 00219400675017902499')
+    expect(deposit).toContain('• Concepto o referencia: PED-000012')
+    expect(deposit).toContain('Subir captura de pago')
+  })
+
+  it('al elegir Yape / Plin, Teca da los datos de pago y el botón de la captura', async () => {
+    const fake = fakeChat()
+    const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: withPaymentChoice(scripted({ text: '', call: orderCall })) })
+    await send(app, 'Sí, confirmo el pedido')
     const yape = ((await (await send(app, 'Yape / Plin')).json()) as ChatResponse).messages.at(-1)?.body ?? ''
     expect(yape).toContain('Paga ahora por Yape o Plin')
     expect(yape).toContain('• Monto: S/ 200.00')
@@ -719,11 +728,11 @@ describe('POST /api/chat/payment-proof', () => {
     expect(res.status).toBe(200)
     expect(chat.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ orderId: 'o-1', proofPath: expect.stringMatching(/.png$/) }))
     const reply = body.messages.at(-1)?.body ?? ''
-    expect(reply).toMatch(/Recibí la captura de tu pago de S\/ 200\.00/)
+    expect(reply).toMatch(/Recibí la constancia de tu pago de S\/ 200\.00 \(Yape\)/)
     expect(reply).toContain('PED-000012')
     expect(reply).toMatch(/El equipo verifica el pago/)
     expect(body.status).toBe('needs_human')
-    expect([...conversations.values()][0]!.handoffReason).toMatch(/verificar en la app.*yape 10000001/)
+    expect([...conversations.values()][0]!.handoffReason).toMatch(/verificar en la app de Yape o Plin.*Yape, operación 10000001/)
   })
 
   it('el código de otro pedido en un mensaje del asistente no cambia a qué pedido va la captura', async () => {

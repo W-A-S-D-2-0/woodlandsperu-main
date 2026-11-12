@@ -6,15 +6,17 @@ import { judgeReceipt, mentionsOrder, parseReceiptReading, type ReceiptReading }
 
 /** Constancias de Yape y de Plin (datos ficticios). */
 
-const yape: ReceiptReading = { isReceipt: true, app: 'yape', amount: 26.7, recipientTail: '725', operationCode: '20000001', message: 'PED-000012' }
-const plin: ReceiptReading = { isReceipt: true, app: 'plin', amount: 40, recipientTail: '725', operationCode: '50000002', message: 'PED-000012' }
+const yape: ReceiptReading = { isReceipt: true, app: 'yape', bank: null, accountTail: null, amount: 26.7, recipientTail: '725', operationCode: '20000001', message: 'PED-000012' }
+const plin: ReceiptReading = { isReceipt: true, app: 'plin', bank: null, accountTail: null, amount: 40, recipientTail: '725', operationCode: '50000002', message: 'PED-000012' }
+/** Transferencia desde el BBVA a la cuenta del BCP de Woodland (terminada en 9024). */
+const bank: ReceiptReading = { isReceipt: true, app: 'bank', bank: 'bbva', accountTail: '9024', amount: 40, recipientTail: null, operationCode: '000000388', message: null }
 const business = '965 402 725'
 const order = 'PED-000012'
 
 describe('parseReceiptReading', () => {
   it('lee el JSON de la IA, aunque venga con texto alrededor', () => {
     const text = 'Aquí va: {"is_receipt": true, "app": "yape", "amount": "26.70", "recipient_tail": "*** *** 725", "operation_code": "2000 0001", "message": " PED-000012 "}'
-    expect(parseReceiptReading(text)).toEqual({ isReceipt: true, app: 'yape', amount: 26.7, recipientTail: '725', operationCode: '20000001', message: 'PED-000012' })
+    expect(parseReceiptReading(text)).toEqual({ isReceipt: true, app: 'yape', bank: null, accountTail: null, amount: 26.7, recipientTail: '725', operationCode: '20000001', message: 'PED-000012' })
   })
 
   it('una imagen que no es Yape ni Plin no es constancia, aunque la IA diga que sí', () => {
@@ -63,6 +65,32 @@ describe('judgeReceipt', () => {
   })
 })
 
+describe('judgeReceipt: depósito o transferencia', () => {
+  const expected = (total: number) => ({ total, businessNumber: business, orderCode: order, accountTails: ['9024', '2499'] })
+
+  it('acepta la transferencia a la cuenta de Woodland con el monto exacto, aunque no traiga concepto', () => {
+    expect(judgeReceipt(bank, expected(40))).toBe('ok')
+    expect(judgeReceipt({ ...bank, accountTail: '2499' }, expected(40))).toBe('ok')
+    expect(judgeReceipt({ ...bank, accountTail: null }, expected(40))).toBe('ok')
+  })
+
+  it('rechaza otra cuenta de destino, otro monto o sin número de operación', () => {
+    expect(judgeReceipt({ ...bank, accountTail: '1067' }, expected(40))).toBe('wrong_recipient')
+    expect(judgeReceipt(bank, expected(200))).toBe('wrong_amount')
+    expect(judgeReceipt({ ...bank, operationCode: null }, expected(40))).toBe('no_operation')
+  })
+
+  it('sin cuentas cargadas no se acepta un depósito', () => {
+    expect(judgeReceipt(bank, { total: 40, businessNumber: business, orderCode: order })).toBe('not_receipt')
+  })
+
+  it('lee el banco y la cuenta de destino del JSON de la IA', () => {
+    const text = '{"is_receipt": true, "app": "bank", "bank": "BCP", "amount": "1000.00", "account_tail": "**** 9024", "operation_code": "06094587", "message": null}'
+    expect(parseReceiptReading(text)).toMatchObject({ isReceipt: true, app: 'bank', bank: 'bcp', accountTail: '9024', operationCode: '06094587', amount: 1000 })
+    expect(parseReceiptReading('{"is_receipt": true, "app": "bank", "bank": "Banco de la Nación", "amount": 10, "operation_code": "1"}')).toMatchObject({ bank: 'banco', accountTail: null })
+  })
+})
+
 describe('createReceiptReader', () => {
   it('sin clave no hay lector', () => {
     expect(createReceiptReader({ apiKey: '' })).toBeNull()
@@ -102,10 +130,26 @@ describe('handlePaymentProof: solo se acepta una constancia válida', () => {
     const chat = fakeChat()
     const result = await run(chat, plin)
     expect(chat.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ operation: { provider: 'plin', code: '50000002' } }))
-    expect(lastReply(result)).toMatch(/Recibí la captura de tu pago de S\/ 40\.00/)
+    expect(lastReply(result)).toMatch(/Recibí la constancia de tu pago de S\/ 40\.00 \(Plin\)/)
     expect(lastReply(result)).not.toMatch(/en producción\./)
-    expect(chat.handoff).toHaveBeenCalledWith('c-1', expect.stringMatching(/verificar en la app/))
+    expect(chat.handoff).toHaveBeenCalledWith('c-1', expect.stringMatching(/verificar en la app de Yape o Plin/))
     expect(result.status).toBe('needs_human')
+  })
+
+  it('una transferencia a la cuenta del BCP queda por verificar con el banco de origen y su operación', async () => {
+    const chat = fakeChat()
+    const result = await run(chat, bank)
+    expect(chat.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ operation: { provider: 'bbva', code: '000000388' } }))
+    expect(lastReply(result)).toMatch(/depósito o transferencia desde BBVA/)
+    expect(chat.handoff).toHaveBeenCalledWith('c-1', expect.stringMatching(/verificar en la cuenta del banco/))
+  })
+
+  it('una transferencia a otra cuenta se rechaza y se avisa al equipo', async () => {
+    const chat = fakeChat()
+    const result = await run(chat, { ...bank, accountTail: '1067' })
+    expect(chat.recordPayment).not.toHaveBeenCalled()
+    expect(lastReply(result)).toMatch(/cuenta de Woodland \(BCP 1946750179024\)/)
+    expect(chat.handoff).toHaveBeenCalledWith('c-1', expect.stringMatching(/terminada en 1067/))
   })
 
   it('la captura se guarda y queda en el mensaje del cliente, se acepte o no el pago', async () => {
@@ -121,7 +165,7 @@ describe('handlePaymentProof: solo se acepta una constancia válida', () => {
     const chat = fakeChat()
     const result = await run(chat, { ...plin, isReceipt: false, app: 'other' })
     expect(chat.recordPayment).not.toHaveBeenCalled()
-    expect(lastReply(result)).toMatch(/constancia de Yape o Plin/)
+    expect(lastReply(result)).toMatch(/constancia de pago/)
     expect(lastReply(result)).toContain(order)
     expect(lastReply(result)).toContain('Subir captura de pago')
     expect(chat.handoff).not.toHaveBeenCalled()

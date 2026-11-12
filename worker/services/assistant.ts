@@ -5,7 +5,7 @@ import { alliancesContent } from '../../src/content/alliances'
 import { deliveryBands, deliveryNote, deliveryUnknown } from '../../src/content/delivery'
 import { GREETING_ASK, isGreetingWord } from '../../src/content/chat-greeting'
 import { engravingHelpReply } from './engraving-help'
-import { DEPOSIT_SOON_TEXT, detectPaymentChoice, PAYMENT_CHOICE_LABEL, paymentChatText, paymentChoiceText, paymentConfigured, paymentLines, paymentRequestText } from '../../src/content/payment'
+import { bankAccounts, depositRequestText, detectPaymentChoice, PAYMENT_CHOICE_LABEL, paymentChatText, paymentChoiceText, paymentConfigured, paymentLines, paymentRequestText, type PaymentChoice } from '../../src/content/payment'
 import { guidedFlowReply, looksLikeName } from './guided-flow'
 
 /**
@@ -110,10 +110,15 @@ function deliveryForPrompt(): string {
     .join('\n')
 }
 
+/** Cuentas para depósito en una línea, para el asistente. */
+function depositLine(): string {
+  return bankAccounts.map((a) => `${a.bank}, ${a.type} ${a.number} (CCI ${a.cci}).`).join(' ')
+}
+
 function paymentForPrompt(): string {
   const lines = paymentLines()
   if (!lines) return 'Aún no hay un número de Yape/Plin cargado: si preguntan cómo pagar, di que el equipo comparte los datos de pago al confirmar la cotización. No des ningún número.'
-  return `Se paga por Yape o Plin (manual). ${lines.join(' ')} Cuando el cliente pregunte cómo pagar, o después de registrar su cotización, explícaselo así. Nunca digas que el pago se confirmó: lo confirma el equipo.`
+  return `Se paga por Yape o Plin (manual). ${lines.join(' ')} También por depósito o transferencia: ${depositLine()} Cuando el cliente pregunte cómo pagar, o después de registrar su cotización, explícaselo así. Nunca digas que el pago se confirmó: lo confirma el equipo.`
 }
 
 export function buildSystemPrompt(catalog: CatalogResponse, options: { hasQuote?: boolean; hasOrder?: boolean } = {}): string {
@@ -283,13 +288,13 @@ export function parseOrderCall(args: Record<string, unknown>, catalog: CatalogRe
   return parsed
 }
 
-function orderReply(order: OrderSubmittedResponse, paid?: 'yape_plin' | null): string {
+function orderReply(order: OrderSubmittedResponse, paid?: PaymentChoice | null): string {
   const head = `Listo, tu pedido ${order.code} quedó registrado por ${money(order.total)}.`
   const tail = `${deliveryNote} Puedes seguirlo en la web, en "Consulta tu pedido", con ese código y tu correo o teléfono.`
-  // El cliente ya eligió Yape / Plin al confirmar: se le dan los datos de pago de una vez, sin volver a preguntar.
-  const request = paid === 'yape_plin' ? paymentRequestText(order.code, order.total) : null
+  // El cliente ya eligió cómo pagar al confirmar: se le dan los datos de pago de una vez, sin volver a preguntar.
+  const request = paid === 'yape_plin' ? paymentRequestText(order.code, order.total) : paid === 'deposit' ? depositRequestText(order.code, order.total) : null
   if (request) return `${head}\n\n${request}`
-  // Con los datos de Yape/Plin cargados, el cliente elige cómo pagar (por ahora solo Yape/Plin está activo).
+  // Con los datos de pago cargados, el cliente elige cómo pagar: Yape/Plin o depósito.
   if (paymentConfigured()) return `${head}\n\n${tail}\n\n${paymentChoiceText()}`
   const pay = paymentChatText(order.code, order.total)
   return `${head}${pay ? `\n\n${pay}` : ''}\n\n${tail}`
@@ -305,12 +310,11 @@ export function paymentChoiceReply(history: readonly HistoryMessage[]): string |
   if (last?.role !== 'customer' || before?.role !== 'assistant' || !before.body.includes(PAYMENT_CHOICE_LABEL)) return null
   const choice = detectPaymentChoice(last.body)
   if (!choice) return null
-  if (choice === 'deposit') return DEPOSIT_SOON_TEXT
   const order = history.findLast((m) => m.role === 'assistant' && /\bPED-\d{6,}\b/.test(m.body) && m.body.includes('quedó registrado por'))
   const code = order?.body.match(/\bPED-\d{6,}\b/)?.[0]
   const total = Number(order?.body.match(/registrado por S\/\s?(\d[\d,]*(?:\.\d+)?)/)?.[1]?.replace(/,/g, ''))
   if (!code || !Number.isFinite(total)) return null
-  return paymentRequestText(code, total)
+  return choice === 'deposit' ? depositRequestText(code, total) : paymentRequestText(code, total)
 }
 
 function quoteReply(quote: QuoteSubmittedResponse): string {
@@ -347,7 +351,7 @@ export async function runAssistant(ctx: AssistantContext): Promise<AssistantTurn
       try {
         const created = await ctx.submitOrder(order.request)
         const lastMessage = ctx.history.at(-1)
-        const chosen = lastMessage?.role === 'customer' && detectPaymentChoice(lastMessage.body) === 'yape_plin' ? 'yape_plin' : null
+        const chosen = lastMessage?.role === 'customer' ? detectPaymentChoice(lastMessage.body) : null
         return {
           reply: orderReply(created, chosen),
           order: created,
@@ -617,7 +621,7 @@ export function createGuidedModel(catalog: CatalogResponse): AssistantModel {
       if (/\bpag(o|ar|are)\b|yape|plin|deposit|transfer|abonar|adelanto/.test(last)) {
         return {
           text: paymentConfigured()
-            ? `Se paga por Yape o Plin. ${paymentLines()!.join(' ')}`
+            ? `Puedes pagar por Yape o Plin, o por depósito o transferencia. ${paymentLines()!.join(' ')} Para depósito o transferencia: ${depositLine()} Al hacer tu pedido aquí te pido la constancia para que el equipo verifique el pago.`
             : 'El pago se hace por Yape o Plin. El equipo te comparte los datos de pago cuando confirme tu pedido.',
         }
       }

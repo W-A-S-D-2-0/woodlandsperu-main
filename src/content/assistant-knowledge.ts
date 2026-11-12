@@ -40,7 +40,7 @@ export const assistantKnowledge = {
     'El camino de una compra: 1) solicitud de cotización; 2) el equipo la revisa, fija los precios pendientes y la envía; 3) el cliente acepta; 4) se convierte en pedido y se confirma; 5) producción; 6) listo; 7) despacho o entrega.',
     'Cada tabla se trabaja por pedido: el equipo confirma el plazo y avisa cuando el pedido está listo. El asistente no confirma pedidos ni cobra.',
     'Hay seguimiento del pedido en la web (sección de seguimiento) con el código del pedido (por ejemplo PED-000123) y el correo o teléfono con que se compró; allí se ve el estado: confirmado, en producción, listo, despachado o entregado.',
-    'El pago se hace por Yape o Plin (manual): el cliente paga al número del negocio y el equipo confirma el pago con el código de la solicitud. El asistente nunca confirma un pago.',
+    'El pago se hace por Yape o Plin al número del negocio, o por depósito o transferencia a la cuenta corriente en soles del BCP (desde otro banco, con el CCI). El cliente sube la constancia en el chat y el equipo verifica y confirma el pago. El asistente nunca confirma un pago.',
     'Woodland emite comprobantes de pago; el tipo (factura o boleta) lo confirma el equipo.',
     'Condiciones habituales de pago, a confirmar siempre con el equipo: en pedidos corporativos, 50% de adelanto y el saldo antes de la entrega; en pedidos de 1 a 3 tablas, pago completo antes de producir.',
   ],
@@ -51,7 +51,7 @@ export const assistantKnowledge = {
   unknown: [
     'teléfono, WhatsApp, dirección, tienda física u horarios de atención',
     'costo y plazos de envío, y zonas de reparto',
-    'otros medios de pago distintos de Yape y Plin (tarjeta, transferencia bancaria) y cuentas bancarias',
+    'otros medios de pago distintos de Yape, Plin y depósito o transferencia al BCP (por ejemplo tarjeta), y cuentas en otros bancos',
     'cantidades en stock o disponibilidad',
     'precios que no figuren en el catálogo, descuentos y promociones',
     'qué certificaciones exactas tiene, premios o cifras de ventas',
