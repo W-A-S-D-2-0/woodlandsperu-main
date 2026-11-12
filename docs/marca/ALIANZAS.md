@@ -22,7 +22,8 @@ Ya no se muestran fotos de tablas en esta sección (decisión del usuario, 2026-
 - **Giacomo Bocchio** (chef): foto entregada por el usuario. «Bocchio» es la grafía de la prensa.
 - **Otorongo’s Grill**: logo de su sitio oficial (otorongosgrill.com.pe), que lo describe como fabricante de parrillas de acero inoxidable con catering BBQ y talleres.
 - **Alemana Haus**: logo (blanco) del sitio de Salchichería Alemana Haus (salchicheriahaus.mesa247.pe); restaurante de la marca Salchichería Alemana, en San Isidro.
-- **Recutecu**: logo = imagen principal del canal de YouTube (@RecutecuParrillero), entregada por el usuario (2026-10-21).
+- **Rescoldo** (reemplaza a Recutecu, 2026-11-11): logo oficial de rescoldo.com.pe (wp-content/uploads/2024/09/logo.png), descargado con permiso del usuario. Rol: «Restaurante y catering parrillero» (el usuario dijo restaurante; su web lo presenta como catering parrillero).
+- **Pico Negro Smoked Barbecue** (2026-11-11): logo de su tienda en OlaClick (assets.olaclick.app), descargado con permiso del usuario. Rol: «Restaurante de carnes ahumadas», según su carta.
 - **El Quincho**: logo («El Quincho · Costumbres Argentinas») entregado por el usuario.
 
 ## Pendiente (para Woodland)

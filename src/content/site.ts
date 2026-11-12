@@ -49,6 +49,6 @@ export interface NavItem {
 
 export const publicNav: readonly NavItem[] = [
   { label: 'Inicio', to: '/' },
-  { label: 'Alianzas', to: '/alianzas' },
+  { label: 'Clientes', to: '/alianzas' },
   { label: 'Nosotros', to: '/nosotros' },
 ]

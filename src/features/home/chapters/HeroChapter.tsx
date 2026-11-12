@@ -3,7 +3,7 @@ import { modelPhotos } from '../../../content/model-photos'
 
 /**
  * Portada · «Sostenibilidad hecha lujo» sobre la foto de Moshaco, la tabla más vendida de Woodland (catálogo
- * «The Woodland Experience»), con su texto de pieza insignia. Sin botones: el catálogo empieza justo debajo.
+ * «The Woodland Experience»), con su texto de pieza insignia, pegado a la izquierda. Sin botones: el catálogo empieza justo debajo.
  */
 export function HeroChapter() {
   const photo = modelPhotos.moshaco!
@@ -13,20 +13,20 @@ export function HeroChapter() {
 
   return (
     <section className="relative isolate flex min-h-[calc(100dvh-4rem)] items-end overflow-hidden bg-carbon text-marfil" aria-labelledby="hero-title">
-      {/* En pantallas anchas la foto se ve entera (un poco más alejada) y una copia difuminada rellena los costados. */}
-      <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 -z-30 hidden h-full w-full scale-110 object-cover blur-2xl lg:block" />
+      {/* Foto apaisada entregada por el equipo (2026-11-11): llena la portada entera, sin relleno difuminado. */}
       <img
-        src={photo.src}
+        src="/images/experience/moshaco-portada.webp"
         alt={photo.alt}
-        width={photo.width}
-        height={photo.height}
+        width={1774}
+        height={887}
         fetchPriority="high"
-        className="absolute inset-0 -z-20 h-full w-full animate-unzoom object-cover object-[40%_60%] lg:object-contain lg:object-right"
+        className="absolute inset-0 -z-20 h-full w-full animate-unzoom object-cover object-[58%_60%]"
       />
-      {/* Sombra para que el texto se lea sobre la foto, sin tapar la tabla. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(34_32_28/0.85)_0%,rgb(34_32_28/0.62)_50%,transparent_80%),linear-gradient(0deg,rgb(34_32_28/0.7)_0%,transparent_45%)]" />
+      {/* Sombra suave solo detrás del texto, para que se lea sin oscurecer la foto. */}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.6)_0%,rgb(0_0_0/0.3)_35%,transparent_55%),linear-gradient(0deg,rgb(0_0_0/0.45)_0%,transparent_35%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(0_0_0/0.5)_0%,transparent_75%)] sm:hidden" />
 
-      <div className="mx-auto w-full max-w-6xl px-5 pt-24 pb-14 sm:px-8 sm:pb-20">
+      <div className="w-full px-5 pt-24 pb-14 sm:px-10 sm:pb-20 lg:px-14">
         <h1 id="hero-title" className="title-script animate-settle text-5xl leading-[0.98] text-marfil sm:text-7xl">
           <span className="block">{first}</span>
           <span className="block">{rest.join(' ')}</span>

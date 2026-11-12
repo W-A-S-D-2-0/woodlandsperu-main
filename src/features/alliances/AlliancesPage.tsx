@@ -83,38 +83,16 @@ function AllyCarousel({ allies, reverse = false }: { allies: readonly Ally[]; re
   )
 }
 
-/** Una cifra del encabezado: sube desde 0 al aparecer. Sale del contenido, no se escribe a mano. */
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex items-baseline gap-2.5">
-      <dt className="sr-only">{label}</dt>
-      <dd className="font-display text-4xl text-ambar tabular-nums">
-        <CountUp to={value} pad={1} />
-      </dd>
-      <span aria-hidden="true" className="text-sm text-beige/80">
-        {label}
-      </span>
-    </div>
-  )
-}
-
-/** Alianzas: las empresas, restaurantes y parrilleros que trabajan con Woodland. Contenido en `content/alliances.ts`. */
+/** Clientes (antes «Alianzas»): las empresas, restaurantes y parrilleros que trabajan con Woodland. Contenido en `content/alliances.ts`. */
 export function AlliancesPage() {
-  useDocumentTitle('Alianzas')
+  useDocumentTitle('Clientes')
   const { eyebrow, title, intro, logosNote, groups } = alliancesContent
-  const total = groups.reduce((sum, group) => sum + group.allies.length, 0)
   const { closing } = homeContent
 
   return (
     <>
       <PageIntro eyebrow={eyebrow} title={title}>
         <p>{intro}</p>
-        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-          <Stat value={total} label="aliados" />
-          {groups.map((group) => (
-            <Stat key={group.title} value={group.allies.length} label={group.title.toLowerCase()} />
-          ))}
-        </dl>
       </PageIntro>
 
       <div className="mesa grain py-16 sm:py-24">

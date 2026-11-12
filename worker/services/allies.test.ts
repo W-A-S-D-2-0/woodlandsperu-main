@@ -8,7 +8,7 @@ describe('alliesReply', () => {
     for (const group of alliancesContent.groups) {
       for (const ally of group.allies) expect(reply).toContain(ally.name)
     }
-    expect(reply).toMatch(/pestaña Alianzas/)
+    expect(reply).toMatch(/pestaña Clientes/)
   })
 
   it('reconoce a un aliado por su nombre aunque no lleve tildes ni apóstrofo', () => {

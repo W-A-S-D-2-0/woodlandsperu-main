@@ -51,12 +51,12 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
     arrived: 'Aquí está nuestra historia. Cualquier duda, me llamas.',
   },
   alianzas: {
-    label: '🤝 Ver alianzas',
+    label: '🤝 Ver clientes',
     path: '/alianzas',
     selector: null,
     tab: null,
-    going: 'Te llevo a las alianzas…',
-    arrived: 'Aquí están las alianzas. Si te interesa una, me cuentas.',
+    going: 'Te llevo a nuestros clientes…',
+    arrived: 'Aquí están nuestros clientes. Si te interesa alguno, me cuentas.',
   },
 }
 

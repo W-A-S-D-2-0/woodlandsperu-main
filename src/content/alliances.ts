@@ -20,9 +20,11 @@ export interface Ally {
 }
 
 export const alliancesContent = {
-  eyebrow: 'Alianzas',
-  title: 'Quiénes trabajan con Woodland',
-  intro: 'Empresas, restaurantes y parrilleros que llevan nuestras tablas a su mesa y a su marca.',
+  eyebrow: 'Clientes',
+  // Título y texto de Brigitte (2026-11-11).
+  title: 'Woodland en buenas manos',
+  intro:
+    'Marcas y profesionales que reconocen el valor. Un orgullo acompañarlos y compartir nuestra pasión por la calidad, el diseño y la excelencia, y que han elegido Woodland para formar parte de sus experiencias y representar su identidad.',
   logosNote: 'Los logos pertenecen a sus respectivas marcas.',
   groups: [
     {
@@ -88,10 +90,16 @@ export const alliancesContent = {
           url: 'https://otorongosgrill.com.pe',
         },
         {
-          name: 'Recutecu',
-          role: 'Parrilleros',
-          logo: { src: '/images/alianzas/recutecu.webp', tone: 'light', round: true, alt: 'Logo del canal de YouTube de Recutecu Parrillero' },
-          profile: { network: 'YouTube', url: 'https://www.youtube.com/@RecutecuParrillero' },
+          name: 'Rescoldo',
+          role: 'Restaurante y catering parrillero',
+          logo: { src: '/images/alianzas/rescoldo.webp', tone: 'light', alt: 'Logo de Rescoldo, El secreto del fuego' },
+          url: 'https://rescoldo.com.pe',
+        },
+        {
+          name: 'Pico Negro Smoked Barbecue',
+          role: 'Restaurante de carnes ahumadas',
+          logo: { src: '/images/alianzas/pico-negro.webp', tone: 'light', round: true, alt: 'Logo de Pico Negro Smoked Barbecue' },
+          url: 'https://piconegrosmokedbarbecue.ola.click/products',
         },
         {
           name: 'El Quincho',

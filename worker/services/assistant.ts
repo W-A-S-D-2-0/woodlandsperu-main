@@ -556,14 +556,14 @@ export function alliesReply(body: string): string | null {
       for (const ally of group.allies) {
         if (!` ${text} `.includes(` ${plainText(ally.name)} `)) continue
         const what = ally.role ? ` (${ally.role.charAt(0).toLowerCase()}${ally.role.slice(1)})` : ''
-        return `${ally.name}${what} es parte de las alianzas de Woodland. Puedes ver a todos los aliados en la pestaña Alianzas de la web.`
+        return `${ally.name}${what} es parte de las alianzas de Woodland. Puedes ver a todos los aliados en la pestaña Clientes de la web.`
       }
     }
   }
 
   if (ASKS_ABOUT_ALLIES.test(text)) {
     const lists = allyGroups.map((g) => `• ${g.title}: ${g.allies.map((a) => a.name).join(', ')}.`).join('\n')
-    return `${alliancesContent.intro}\n${lists}\nLos ves con su logo en la pestaña Alianzas de la web. Si quieres llevar nuestras tablas a tu mesa o a tu marca, escribe «quiero hacer un pedido».`
+    return `${alliancesContent.intro}\n${lists}\nLos ves con su logo en la pestaña Clientes de la web. Si quieres llevar nuestras tablas a tu mesa o a tu marca, escribe «quiero hacer un pedido».`
   }
   return null
 }
