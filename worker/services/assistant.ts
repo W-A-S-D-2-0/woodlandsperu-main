@@ -290,7 +290,7 @@ export function parseOrderCall(args: Record<string, unknown>, catalog: CatalogRe
 
 function orderReply(order: OrderSubmittedResponse, paid?: PaymentChoice | null): string {
   const head = `Listo, tu pedido ${order.code} quedó registrado por ${money(order.total)}.`
-  const tail = `${deliveryNote} Puedes seguirlo en la web, en "Consulta tu pedido", con ese código y tu correo o teléfono.`
+  const tail = `${deliveryNote} Puedes ver su total y su estado en el carrito de la web (el icono de arriba, «Mis pedidos»).`
   // El cliente ya eligió cómo pagar al confirmar: se le dan los datos de pago de una vez, sin volver a preguntar.
   const request = paid === 'yape_plin' ? paymentRequestText(order.code, order.total) : paid === 'deposit' ? depositRequestText(order.code, order.total) : null
   if (request) return `${head}\n\n${request}`

@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { appointmentBody, appointmentSlotsQuery, chatPollQuery, chatSendBody, chatToken, type ChatResponse } from '../../shared/api/chat'
+import { appointmentBody, appointmentSlotsQuery, chatPollQuery, chatSendBody, chatToken, myOrdersBody, type ChatResponse, type MyOrdersResponse } from '../../shared/api/chat'
 import { ChatDataError, type ChatDataFactory } from '../data/chat-data'
 import type { PublicDataFactory } from '../data/public-data'
 import { handleCustomerMessage, type AssistantModelFactory } from '../services/chat'
@@ -107,6 +107,27 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
       if (!file) return fail(c, 404, 'not_found', 'No encontramos la imagen.')
       return imageResponse(file)
     })
+
+    // Carrito: los pedidos que este navegador hizo por el chat. Solo los ve quien tiene el token de cada conversación.
+    .post(
+      '/chat/orders',
+      rateLimit,
+      edgeLimit,
+      bodyLimit({ maxSize: 4 * 1024, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'La solicitud es demasiado grande.') }),
+      async (c) => {
+        const body = await parseBody(c, myOrdersBody)
+        if ('response' in body) return body.response
+        const chat = chatData(c.env)
+        if (!chat) return unavailable(c)
+        const refs = await Promise.all([...new Set(body.data.tokens)].map((token) => hashToken(token)))
+        try {
+          return c.json({ orders: await chat.ordersOf('web_chat', refs) } satisfies MyOrdersResponse)
+        } catch (err) {
+          console.error(`[carrito] ${(err as Error).message}`)
+          return fail(c, 503, 'data_unavailable', 'No pudimos cargar tus pedidos. Inténtalo de nuevo en un momento.')
+        }
+      },
+    )
 
     // Citas con la administración: las horas ya tomadas y el registro de una cita nueva. Sin sesión; el token identifica el chat.
     .get('/chat/appointments/slots', rateLimit, edgeLimit, async (c) => {

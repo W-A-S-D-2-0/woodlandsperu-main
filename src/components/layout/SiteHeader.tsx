@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { publicNav } from '../../content/site'
+import { CartButton } from '../../features/orders/CartButton'
 import { useScrolled } from '../../hooks/useScrolled'
 import { Container } from '../ui/Container'
 import { Wordmark } from '../ui/Wordmark'
@@ -41,6 +42,7 @@ export function SiteHeader() {
       <Container className="flex h-16 items-center justify-between">
         <Wordmark />
 
+        <div className="flex items-center gap-1">
         <nav aria-label="Principal" className="hidden md:block">
           <ul className="flex items-center gap-1">
             {publicNav.map((item) => (
@@ -52,6 +54,8 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
+
+        <CartButton />
 
         <button
           type="button"
@@ -80,6 +84,7 @@ export function SiteHeader() {
             />
           </span>
         </button>
+        </div>
       </Container>
 
       <nav id={menuId} aria-label="Principal móvil" data-open={open} className="disclosure md:hidden">

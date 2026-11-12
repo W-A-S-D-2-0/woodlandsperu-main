@@ -1,30 +1,34 @@
-import { useState, type CSSProperties } from 'react'
-import type { OrderStatusResponse } from '../../../../shared/api/contracts'
+import type { CSSProperties } from 'react'
 import { useScrollProgress } from '../../../hooks/useScrollProgress'
-import { OrderTracker } from '../../orders/OrderTracker'
-import { currentStepIndex, trackingSteps } from '../../orders/tracking-logic'
+import { OPEN_CART_EVENT } from '../../orders/my-orders'
+import { trackingSteps } from '../../orders/tracking-logic'
 
 const from = (value: number, speed = 7) => ({ '--from': value, '--speed': speed }) as CSSProperties
 
 /**
- * Capítulo 7 · Cómo sigue tu pedido. Una línea de tiempo vertical que se llena al cruzar la
- * pantalla y, al lado, la consulta real del pedido: el estado que devuelve el sistema se resalta en
- * la línea. Cierra la pregunta "¿y ahora qué?" antes del cierre de la página.
+ * Capítulo 7 · Cómo sigue tu pedido. Una línea de tiempo vertical que se llena al cruzar la pantalla. El estado de
+ * cada pedido ya no se consulta aquí: se ve en el carrito del menú («Mis pedidos»), que esta sección abre.
  */
 export function ProcessChapter() {
   const ref = useScrollProgress<HTMLElement>('cross')
-  const [order, setOrder] = useState<OrderStatusResponse | null>(null)
-  const active = order ? currentStepIndex(order.status) : -1
+  const active = -1
 
   return (
     <section ref={ref} className="chapter grain bg-marfil py-24 sm:py-32" aria-labelledby="process-title">
-      <div className="mx-auto grid w-full max-w-6xl items-start gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:gap-20">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div>
           <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Después de pedir</p>
           <h2 id="process-title" className="title-script mt-4 max-w-md text-4xl leading-tight sm:text-5xl">
             Así sigue tu pedido.
           </h2>
-          <p className="mt-4 max-w-md text-lg text-carbon-600">Desde que lo recibimos hasta que llega a tu mesa, puedes ver en qué paso va.</p>
+          <p className="mt-4 max-w-md text-lg text-carbon-600">Desde que lo recibimos hasta que llega a tu mesa, puedes ver en qué paso va en tu carrito, arriba.</p>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_CART_EVENT))}
+            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-md border border-carbon px-6 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-carbon hover:text-marfil"
+          >
+            Ver mis pedidos
+          </button>
 
           <ol className="relative mt-12 grid gap-9 pl-9">
             <span aria-hidden="true" className="absolute top-2 bottom-2 left-[0.6rem] w-px bg-linea" />
@@ -48,9 +52,6 @@ export function ProcessChapter() {
           </ol>
         </div>
 
-        <div className="lg:sticky lg:top-28">
-          <OrderTracker onResult={setOrder} />
-        </div>
       </div>
     </section>
   )

@@ -12,6 +12,7 @@ import { ChatChips } from './ChatChips'
 import { OrderCard } from './OrderCard'
 import { OPEN_CHAT_EVENT, ORDER_MODEL_EVENT, selectModel, type OrderModel } from './open-chat'
 import { GUIDES, glideTo, guideValue, parseGuideValue, type GuideId } from './site-guide'
+import { isOrderCreatedMessage, rememberOrderToken } from '../orders/my-orders'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const POLL_MS = 6000
@@ -214,6 +215,7 @@ export function ChatWidget() {
       setStatus(res.status)
       setMessages((current) => mergeMessages(current, res.messages))
       setTypingId(res.messages.filter((m) => m.role === 'assistant').at(-1)?.id ?? null)
+      if (res.messages.some((m) => m.role === 'assistant' && isOrderCreatedMessage(m.body))) rememberOrderToken(token())
     } catch (err) {
       setText(message)
       setError(err instanceof ApiError && err.status !== 0 ? err.message : 'Uy, no pude enviar tu mensaje. Parece que se cortó la conexión.')

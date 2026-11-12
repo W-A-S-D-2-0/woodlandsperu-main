@@ -109,6 +109,24 @@ export const createSupabaseChatData: ChatDataFactory = (env) => {
       return { conversationId: conversation.id, orderId: order.id, code: order.code, total: Number(order.total), status: order.status, paymentStatus: order.payment_status }
     },
 
+    async ordersOf(channel, refs) {
+      if (refs.length === 0) return []
+      // Igual que el pago: el pedido sale de conversations.order_id (lo fija el backend), nunca del texto de los mensajes.
+      const { data: conversations, error } = await db().from('conversations').select('order_id').eq('channel', channel).in('external_ref', [...refs]).not('order_id', 'is', null)
+      if (error) throw new Error(`chat: ${error.code ?? 'error'}`)
+      const ids = [...new Set((conversations as { order_id: string }[]).map((c) => c.order_id))]
+      if (ids.length === 0) return []
+      const { data: orders, error: orderError } = await db().from('orders').select('code, status, payment_status, total, created_at').in('id', ids).order('created_at', { ascending: false })
+      if (orderError) throw new Error(`chat: ${orderError.code ?? 'error'}`)
+      return (orders as { code: string; status: string; payment_status: string; total: number | string; created_at: string }[]).map((o) => ({
+        code: o.code,
+        status: o.status,
+        paymentStatus: o.payment_status,
+        total: Number(o.total),
+        createdAt: o.created_at,
+      }))
+    },
+
     async operationUsed(provider, code) {
       const { data, error } = await db().from('order_payments').select('id').eq('provider', provider).eq('operation_code', code).limit(1)
       if (error) throw new Error(`chat: ${error.code ?? 'error'}`)

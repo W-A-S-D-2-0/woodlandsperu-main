@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ChatMessage, ChatResponse, ChatStatus } from '../../shared/api/chat'
+import type { ChatMessage, ChatResponse, ChatStatus, MyOrdersResponse } from '../../shared/api/chat'
 import { availableDays, slotInstant } from '../../shared/config/appointments'
 import type { ApiErrorBody, CatalogResponse, QuoteSubmittedResponse, StaffIdentity } from '../../shared/api/contracts'
 import type { ConversationDetail } from '../../shared/api/panel-contracts'
@@ -91,6 +91,13 @@ function fakeChat() {
       const orderId = id ? conversations.get(id)?.orderId : undefined
       return id && orderId ? { conversationId: id, orderId, code: 'PED-000012', total: 200, status: orderState.status, paymentStatus: orderState.paymentStatus } : null
     }),
+    // Carrito: los pedidos de las conversaciones de esos tokens.
+    ordersOf: vi.fn(async (channel, refs) =>
+      refs.flatMap((ref: string) => {
+        const id = byRef.get(`${channel}:${ref}`)
+        return id && conversations.get(id)?.orderId ? [{ code: 'PED-000012', status: orderState.status, paymentStatus: orderState.paymentStatus, total: 200, createdAt: '2026-11-12T15:00:00.000Z' }] : []
+      }),
+    ),
     operationUsed: vi.fn(async () => false),
     storeProof: vi.fn(async (image, folder) => {
       const path = `${folder}/${files.size + 1}.${image.ext}`
@@ -662,6 +669,33 @@ describe('panel · conversaciones (solo supervisión)', () => {
       const res = await admin('POST', `/conversations/${CONV_ID}/${path}`, data, { body: { body: 'Hola, soy Brigitte' } })
       expect(res.status).toBe(404)
     }
+  })
+})
+
+describe('POST /api/chat/orders (carrito)', () => {
+  const orderCall = { name: 'create_order' as const, args: { fullName: 'Ana', email: 'ana@example.com', items: [{ variantId: VARIANT, quantity: 2 }] } }
+  const mine = (app: ReturnType<typeof createApp>, tokens: unknown) =>
+    app.request('/api/chat/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tokens }) }, { APP_ENV: 'development' } as Env)
+
+  it('devuelve solo los pedidos de las conversaciones de esos tokens, con total y estados', async () => {
+    const fake = fakeChat()
+    const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: withPaymentChoice(scripted({ text: '', call: orderCall })) })
+    await send(app, 'Sí, confirmo el pedido')
+    const other = 'b'.repeat(32)
+    const res = await mine(app, [TOKEN, other])
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as MyOrdersResponse
+    expect(body.orders).toEqual([{ code: 'PED-000012', status: 'confirmed', paymentStatus: 'unpaid', total: 200, createdAt: expect.any(String) }])
+    expect(((await (await mine(app, [other])).json()) as MyOrdersResponse).orders).toEqual([])
+  })
+
+  it('rechaza una lista vacía, tokens no válidos o demasiados tokens', async () => {
+    const fake = fakeChat()
+    const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: scripted() })
+    expect((await mine(app, [])).status).toBe(422)
+    expect((await mine(app, ['corto'])).status).toBe(422)
+    expect((await mine(app, Array.from({ length: 21 }, (_, i) => `${'c'.repeat(31)}${i % 10}`))).status).toBe(422)
+    expect(fake.chat.ordersOf).not.toHaveBeenCalled()
   })
 })
 

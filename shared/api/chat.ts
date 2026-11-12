@@ -8,6 +8,25 @@ export const CHAT_MESSAGE_MAX = 1000
 
 export const chatToken = z.string().regex(/^[A-Za-z0-9_-]{24,100}$/, 'Sesión de chat no válida.')
 
+/** Máximo de conversaciones con pedido que el navegador recuerda para el carrito. */
+export const MY_ORDERS_MAX_TOKENS = 20
+
+/** Carrito: los tokens de las conversaciones del chat en las que este navegador hizo un pedido. */
+export const myOrdersBody = z.object({ tokens: z.array(chatToken).min(1).max(MY_ORDERS_MAX_TOKENS) })
+
+/** Un pedido en el carrito: solo lo que el cliente necesita ver (total y estados). */
+export interface MyOrder {
+  code: string
+  status: string
+  paymentStatus: string
+  total: number
+  createdAt: string
+}
+
+export interface MyOrdersResponse {
+  orders: MyOrder[]
+}
+
 export const chatSendBody = z.object({
   token: chatToken,
   message: z.string().trim().min(1, 'Escribe un mensaje.').max(CHAT_MESSAGE_MAX, `El mensaje admite hasta ${CHAT_MESSAGE_MAX} caracteres.`),

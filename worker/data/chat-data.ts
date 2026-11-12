@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatRole, ChatStatus } from '../../shared/api/chat'
+import type { ChatMessage, ChatRole, ChatStatus, MyOrder } from '../../shared/api/chat'
 import type { HistoryMessage } from '../services/assistant'
 import type { BankKey } from '../services/payment-receipt'
 
@@ -99,6 +99,8 @@ export interface ChatData {
   bookAppointment(input: { ref: string; name: string; phone: string; startsAt: string }): Promise<BookedAppointment>
   /** Horas ya tomadas (ISO) en el rango [from, to). */
   takenAppointmentSlots(from: string, to: string): Promise<string[]>
+  /** Pedidos de esas conversaciones (`refs`: hashes de los tokens del navegador), del más nuevo al más antiguo. */
+  ordersOf(channel: ChatChannel, refs: readonly string[]): Promise<MyOrder[]>
   /** Mensajes visibles para el cliente posteriores a `afterId`. Null si la conversación no existe. */
   messagesAfter(channel: ChatChannel, ref: string, afterId: number): Promise<{ status: ChatStatus; messages: ChatMessage[] } | null>
 }
