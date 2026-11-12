@@ -20,7 +20,6 @@ export interface Ally {
 }
 
 export const alliancesContent = {
-  eyebrow: 'Clientes',
   // Título y texto de Brigitte (2026-11-11).
   title: 'Woodland en buenas manos',
   intro:
@@ -116,7 +115,6 @@ export const alliancesContent = {
     },
   ],
 } as const satisfies {
-  eyebrow: string
   title: string
   intro: string
   logosNote: string

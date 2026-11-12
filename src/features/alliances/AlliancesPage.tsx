@@ -86,12 +86,12 @@ function AllyCarousel({ allies, reverse = false }: { allies: readonly Ally[]; re
 /** Clientes (antes «Alianzas»): las empresas, restaurantes y parrilleros que trabajan con Woodland. Contenido en `content/alliances.ts`. */
 export function AlliancesPage() {
   useDocumentTitle('Clientes')
-  const { eyebrow, title, intro, logosNote, groups } = alliancesContent
+  const { title, intro, logosNote, groups } = alliancesContent
   const { closing } = homeContent
 
   return (
     <>
-      <PageIntro eyebrow={eyebrow} title={title}>
+      <PageIntro title={title}>
         <p>{intro}</p>
       </PageIntro>
 
@@ -115,7 +115,7 @@ export function AlliancesPage() {
           ))}
           <Reveal className="mx-auto grid max-w-2xl justify-items-center gap-4 text-center">
             <h2 className="title-script text-3xl sm:text-4xl">{closing.title}</h2>
-            <p className="text-lg leading-relaxed text-carbon-600">{closing.body}</p>
+            <p className="text-base leading-relaxed text-carbon-600">{closing.body}</p>
             <ButtonLink chat={closing.cta.chat} arrow className="mt-2">
               {closing.cta.label}
             </ButtonLink>

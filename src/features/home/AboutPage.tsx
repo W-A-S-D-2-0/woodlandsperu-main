@@ -90,7 +90,7 @@ export function AboutPage() {
 
   return (
     <>
-      <PageIntro eyebrow="Nosotros" title={aboutIntro.title} image={aboutPhotos.camino}>
+      <PageIntro title={aboutIntro.title} image={aboutPhotos.camino}>
         {aboutIntro.body}
       </PageIntro>
 

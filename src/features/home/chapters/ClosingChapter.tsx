@@ -23,7 +23,7 @@ export function ClosingChapter() {
           El nuevo lujo;
           <span className="block">de nuestras plantaciones a tu mesa.</span>
         </h2>
-        <p className="max-w-xl text-lg leading-relaxed text-beige/85">{closing.body}</p>
+        <p className="max-w-xl text-base leading-relaxed text-beige/85">{closing.body}</p>
 
         <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row">
           <ButtonLink chat="Quiero hacer un pedido" variant="light" arrow>
