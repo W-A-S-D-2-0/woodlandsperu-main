@@ -52,7 +52,7 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   },
   alianzas: {
     label: '🤝 Ver clientes',
-    path: '/alianzas',
+    path: '/clientes',
     selector: null,
     tab: null,
     going: 'Te llevo a nuestros clientes…',

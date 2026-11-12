@@ -30,7 +30,9 @@ export const router = createBrowserRouter([
       { path: 'catalogo', loader: toChat('Ver los productos') },
       { path: 'corporativo', loader: () => redirect(`/${COMPANY_HASH}`) },
       { path: 'cotizar', loader: toChat('Quiero hacer un pedido') },
-      { path: 'alianzas', Component: AlliancesPage },
+      { path: 'clientes', Component: AlliancesPage },
+      // La pestaña se llamaba «Alianzas»: los enlaces viejos siguen funcionando.
+      { path: 'alianzas', loader: () => redirect('/clientes') },
       { path: 'nosotros', Component: AboutPage },
       { path: 'grabado', Component: EngravingSharePage },
       { path: '*', Component: NotFoundPage },

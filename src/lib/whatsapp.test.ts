@@ -18,8 +18,8 @@ describe('whatsapp', () => {
 
   it('el mensaje cambia según la página, con uno general para las demás', () => {
     expect(pageWhatsappMessage('/')).toMatch(/^Hola Woodland, vengo de su página web/)
-    expect(pageWhatsappMessage('/alianzas')).toMatch(/alianzas/)
-    expect(pageWhatsappMessage('/alianzas/')).toBe(pageWhatsappMessage('/alianzas'))
+    expect(pageWhatsappMessage('/clientes')).toMatch(/empresas y restaurantes/)
+    expect(pageWhatsappMessage('/clientes/')).toBe(pageWhatsappMessage('/clientes'))
     expect(pageWhatsappMessage('/no-existe')).toBe(pageWhatsappMessage('/'))
   })
 })

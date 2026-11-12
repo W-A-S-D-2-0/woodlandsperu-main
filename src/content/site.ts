@@ -37,7 +37,7 @@ export const contact = { whatsapp: brigitte.whatsapp, display: brigitte.display 
  */
 export const whatsappMessages: Readonly<Record<string, string>> = {
   default: 'Hola Woodland, vengo de su página web y quiero información sobre sus tablas.',
-  '/alianzas': 'Hola Woodland, vengo de su página web y quiero información sobre sus alianzas con empresas y restaurantes.',
+  '/clientes': 'Hola Woodland, vengo de su página web y quiero información sobre sus tablas para empresas y restaurantes.',
   '/nosotros': 'Hola Woodland, vengo de su página web, conocí su historia y quiero información sobre sus tablas.',
   '/grabado': 'Hola Woodland, vengo de su página web y quiero consultar por el grabado de mi tabla.',
 }
@@ -49,6 +49,6 @@ export interface NavItem {
 
 export const publicNav: readonly NavItem[] = [
   { label: 'Inicio', to: '/' },
-  { label: 'Clientes', to: '/alianzas' },
+  { label: 'Clientes', to: '/clientes' },
   { label: 'Nosotros', to: '/nosotros' },
 ]
