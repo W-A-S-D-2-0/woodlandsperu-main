@@ -31,6 +31,12 @@ export const modelStories: Record<string, ModelStory> = {
     nickname: 'Amor',
     description: 'Elegancia y funcionalidad en una sola pieza. Una tabla diseñada para transformar cada encuentro en una experiencia especial.',
   },
+  // Texto del equipo (2026-11-14); el apodo es la línea manuscrita de su ficha.
+  'butcher-chunky-pro': {
+    nickname: 'Edición especial hecha a pedido',
+    description:
+      'Una pieza de carácter excepcional, creada para los amantes del buen fuego y el arte de la cocina. Su formato exclusivo, robusto y la nobleza de la teca se combinan en un diseño imponente, donde cada veta cuenta una historia. Elaborada artesanalmente y disponible exclusivamente por encargo.',
+  },
   'bosques-amazonicos': {
     nickname: 'Nuestra selva',
     description: 'Tabla de presentación delicada y minimalista.',

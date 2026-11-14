@@ -38,9 +38,11 @@ const shapes: Record<string, BoardShape> = {
   huambrilla: { kind: 'handle', ratio: 52 / 20, room: 80, inset: 7 },
   // 30 × 18 cm, de madera marrón oscura y con un hueco rectangular arriba para tomarla (como en su foto).
   nanito: { kind: 'rect', ratio: 30 / 18, room: 72, inset: 10, slot: true, dark: true },
-  // 60 × 26 cm, con un asa calada en cada extremo (Edición Limitada).
+  // 60 × 26 cm, con un asa calada en cada extremo (Colección Exclusiva).
   pishcota: { kind: 'rect', ratio: 60 / 26, room: 74, inset: 11, slot: true },
-  // 60 × 26 cm, rectangular (Edición Limitada).
+  // 48 × 38 × 7 cm, robusta, con canal para jugos (Colección Exclusiva).
+  'butcher chunky pro': { kind: 'rect', ratio: 48 / 38, room: 66, inset: 13, groove: true },
+  // 60 × 26 cm, rectangular (Colección Exclusiva).
   nuiti: { kind: 'rect', ratio: 60 / 26, room: 80, inset: 8 },
 }
 

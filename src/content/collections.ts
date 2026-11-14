@@ -5,6 +5,7 @@
  */
 const collectionLabels: Record<string, string> = {
   'piqueo-y-servir': 'Experiencias para compartir',
+  'edicion-limitada': 'Exclusiva',
 }
 
 /** Nombre corto de la colección para los botones («Parrilla y Cocina», sin «Colección»). */
@@ -25,6 +26,8 @@ export function collectionFullName(slug: string, name: string): string {
 const collectionTitles: Record<string, string> = {
   'parrilla-y-cocina': 'Colección Woodland Signature / The Master Series',
   'piqueo-y-servir': 'Colección Encuentros / The Social Series',
+  // Antes «Edición Limitada» (cambio del equipo, 2026-11-14); el slug de la base no cambia.
+  'edicion-limitada': 'Colección Exclusiva / The Exclusive Series',
 }
 
 export function collectionTitle(slug: string, name: string): string {

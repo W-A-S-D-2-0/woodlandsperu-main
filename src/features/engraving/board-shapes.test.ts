@@ -9,7 +9,7 @@ const models = Object.values(modelPhotos).map((p) => p.name)
 
 describe('silueta de cada tabla', () => {
   it('todos los modelos del catálogo oficial tienen su propia forma', () => {
-    expect(models).toHaveLength(8)
+    expect(models).toHaveLength(9)
     for (const name of models) expect(boardShapeFor(name), name).not.toBe(defaultBoardShape)
   })
 

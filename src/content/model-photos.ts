@@ -24,6 +24,15 @@ export const modelPhotos: Record<string, ModelPhoto> = {
   'sacha-paleta': { name: 'Sacha Paleta', src: '/images/experience/sacha-paleta.webp', width: 922, height: 615, alt: 'Tabla Sacha Paleta con mango, con verduras asadas y salsa', focus: '55% 60%', bare: { src: '/images/experience/sin-comida/sacha-paleta.webp' } },
   pishcota: { name: 'Pishcota', src: '/images/experience/cuadradas/pishcota.webp', width: 1024, height: 1024, alt: 'Tabla Pishcota con asas, con carne en láminas, quesos y piña sobre mármol', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/pishcota.webp' } },
   nuiti: { name: 'Nuiti', src: '/images/experience/cuadradas/nuiti.webp', width: 1024, height: 1024, alt: 'Tabla Nuiti con quesos, embutidos y frutas, junto a una botella de vino y dos copas', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/nuiti.webp' } },
+  // Foto entregada por el equipo (2026-11-14), recortada de su ficha. Sin versión sin comida por ahora.
+  'butcher-chunky-pro': {
+    name: 'Butcher Chunky Pro',
+    src: '/images/experience/butcher-chunky-pro.webp',
+    width: 342,
+    height: 479,
+    alt: 'Parrillero cortando carne sobre una tabla Butcher Chunky Pro con canal y asa lateral, frente a la parrilla',
+    focus: '50% 78%',
+  },
   'bosques-amazonicos': { name: 'Bosques Amazónicos', src: '/images/experience/bosques-amazonicos.webp', width: 512, height: 768, alt: 'Tabla Bosques Amazónicos con pan, queso, higos y miel', focus: '50% 55%', bare: { src: '/images/experience/sin-comida/bosques-amazonicos.webp' } },
   huambrilla: { name: 'Huambrilla', src: '/images/experience/huambrilla.webp', width: 512, height: 768, alt: 'Tabla Huambrilla con embutidos, quesos y frutos secos en una mesa para compartir', focus: '50% 62%', bare: { src: '/images/experience/sin-comida/huambrilla.webp' } },
   nanito: { name: 'Ñañito', src: '/images/experience/nanito.webp', width: 471, height: 836, alt: 'Tabla Ñañito con quesos, jamón, uvas y galletas sobre mármol', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/nanito.webp' } },
