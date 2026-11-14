@@ -24,14 +24,15 @@ export const modelPhotos: Record<string, ModelPhoto> = {
   'sacha-paleta': { name: 'Sacha Paleta', src: '/images/experience/sacha-paleta.webp', width: 922, height: 615, alt: 'Tabla Sacha Paleta con mango, con verduras asadas y salsa', focus: '55% 60%', bare: { src: '/images/experience/sin-comida/sacha-paleta.webp' } },
   pishcota: { name: 'Pishcota', src: '/images/experience/cuadradas/pishcota.webp', width: 1024, height: 1024, alt: 'Tabla Pishcota con asas, con carne en láminas, quesos y piña sobre mármol', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/pishcota.webp' } },
   nuiti: { name: 'Nuiti', src: '/images/experience/cuadradas/nuiti.webp', width: 1024, height: 1024, alt: 'Tabla Nuiti con quesos, embutidos y frutas, junto a una botella de vino y dos copas', focus: '50% 50%', bare: { src: '/images/experience/sin-comida/nuiti.webp' } },
-  // Foto entregada por el equipo (2026-11-14), recortada de su ficha. Sin versión sin comida por ahora.
+  // Foto de la ficha que entregó el equipo (2026-11-14), alejada y en cuadrado con IA (FLUX 3 y GPT Image 2.5) para que la
+  // tabla se vea entera, sin cambiar la tabla; la versión sin nada encima se hizo igual, a partir de esa misma foto.
   'butcher-chunky-pro': {
     name: 'Butcher Chunky Pro',
-    src: '/images/experience/butcher-chunky-pro.webp',
-    width: 342,
-    height: 479,
+    src: '/images/experience/butcher-chunky-pro-entera.webp',
+    width: 1024,
+    height: 1024,
     alt: 'Parrillero cortando carne sobre una tabla Butcher Chunky Pro con canal y asa lateral, frente a la parrilla',
-    focus: '50% 78%',
+    bare: { src: '/images/experience/sin-comida/butcher-chunky-pro-entera.webp' },
   },
   'bosques-amazonicos': { name: 'Bosques Amazónicos', src: '/images/experience/bosques-amazonicos.webp', width: 512, height: 768, alt: 'Tabla Bosques Amazónicos con pan, queso, higos y miel', focus: '50% 55%', bare: { src: '/images/experience/sin-comida/bosques-amazonicos.webp' } },
   huambrilla: { name: 'Huambrilla', src: '/images/experience/huambrilla.webp', width: 512, height: 768, alt: 'Tabla Huambrilla con embutidos, quesos y frutos secos en una mesa para compartir', focus: '50% 62%', bare: { src: '/images/experience/sin-comida/huambrilla.webp' } },
