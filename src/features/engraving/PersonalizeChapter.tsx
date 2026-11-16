@@ -11,7 +11,7 @@ export const COMPANY_HASH = '#corporativo'
 
 const tabs: readonly { id: Mode; label: string; hint: string }[] = [
   { id: 'personal', label: 'Para ti', hint: 'Un nombre, una frase, una fecha' },
-  { id: 'company', label: 'Para tu empresa', hint: 'Tu logo grabado en la teca' },
+  { id: 'company', label: 'Para tu empresa', hint: 'Tu logo grabado' },
 ]
 
 /**
