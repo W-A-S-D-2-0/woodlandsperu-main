@@ -198,11 +198,18 @@ export const homeContent = {
     eyebrow: 'Nuestro compromiso',
     title: 'Una inversión que perdura.', // DdmvpUED7xP
     body: 'La calidad no termina con la venta. Cuando tu tabla necesite renovarse, la recibimos, la restauramos y te la devolvemos lista para muchos años más.', // DdmvpUED7xP
+    // `note` va en letra más chica bajo el texto; `more`, un segundo párrafo.
     points: [
       { title: 'Garantía de por vida', body: 'Cada tabla se entrega con certificado de garantía.' }, // catálogo oficial
       { title: 'Mantenimiento gratuito el primer año', body: 'Una restauración gratuita durante el primer año para que tu tabla luzca como nueva.' }, // catálogo oficial
-      { title: 'Resistente por naturaleza', body: 'La teca resiste hongos, humedad y calor, y repele el agua, las grasas y las manchas.' }, // catálogo oficial
-    ],
+      // Texto del equipo (2026-11-16).
+      {
+        title: 'Resistente por naturaleza',
+        body: 'La madera teca produce una resina natural que la protege de humedad, hongos y calor.',
+        note: 'Siguiendo las indicaciones básicas de cuidado.',
+        more: 'Gracias a un cuidadoso proceso de lijados y curado, la madera adquiere una superficie de alta resistencia que repele el agua, las grasas y ayuda a prevenir la absorción de manchas y olores.',
+      },
+    ] as { title: string; body: string; note?: string; more?: string }[],
   },
   /** Propósito de la marca: «El Origen / The Heritage» de The Woodland Experience (PDF de Woodland, 2026-11-06). */
   purpose: {

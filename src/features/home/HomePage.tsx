@@ -52,6 +52,8 @@ export function HomePage() {
                   </span>
                 </summary>
                 <p className="mt-3 leading-relaxed text-carbon-600">{point.body}</p>
+                {point.note && <p className="mt-1 text-xs text-carbon-600/80">{point.note}</p>}
+                {point.more && <p className="mt-3 leading-relaxed text-carbon-600">{point.more}</p>}
               </details>
             ))}
           </div>

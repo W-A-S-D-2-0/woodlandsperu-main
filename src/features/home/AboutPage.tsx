@@ -189,6 +189,8 @@ export function AboutPage() {
               <Reveal as="li" key={point.title} index={index} className="lift rounded-2xl border border-linea bg-marfil p-7">
                 <h3 className="text-2xl">{point.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-carbon-600">{point.body}</p>
+                {'note' in point && point.note && <p className="mt-1 text-xs text-carbon-600/80">{point.note}</p>}
+                {'more' in point && point.more && <p className="mt-2 text-sm leading-relaxed text-carbon-600">{point.more}</p>}
               </Reveal>
             ))}
           </ul>
