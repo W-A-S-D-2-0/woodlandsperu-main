@@ -7,6 +7,7 @@ import {
   encodeStyle,
   engravingFontSize,
   engravingSummary,
+  logoEngravingSummary,
   hasEngravingText,
   normalizeEngraving,
   styleDetails,
@@ -59,9 +60,9 @@ describe('engraving-logic', () => {
 
 describe('engravingFontSize', () => {
   it('reduce el tamaño de las líneas largas para que quepan', () => {
-    expect(engravingFontSize('Ana', 'classic', 'line1')).toBe(9)
-    expect(engravingFontSize('x'.repeat(24), 'classic', 'line1')).toBeLessThan(6.5)
-    expect(engravingFontSize('x'.repeat(24), 'modern', 'line1')).toBeLessThan(engravingFontSize('x'.repeat(24), 'classic', 'line1'))
+    expect(engravingFontSize('Ana', 'classic', 'line1')).toBe(4.5)
+    expect(engravingFontSize('x'.repeat(24), 'classic', 'line1', 60)).toBeLessThan(4.5)
+    expect(engravingFontSize('x'.repeat(24), 'modern', 'line1', 60)).toBeLessThan(engravingFontSize('x'.repeat(24), 'classic', 'line1', 60))
   })
 
   it('la segunda línea es siempre más pequeña', () => {
@@ -74,10 +75,25 @@ describe('engravingFontSize', () => {
     expect(bottom).toBeGreaterThan(top)
     expect(engravingFontSize('Ana', 'classic', 'line1', 80, 'same')).toBe(engravingFontSize('Ana', 'classic', 'line2', 80, 'same'))
     // Una sola línea va siempre en grande, elija lo que elija.
-    expect(engravingFontSize('Ana', 'classic', 'line1', 80, 'bottom', false)).toBe(9)
+    expect(engravingFontSize('Ana', 'classic', 'line1', 80, 'bottom', false)).toBe(4.5)
   })
 
   it('no falla con texto vacío', () => {
-    expect(engravingFontSize('', 'classic', 'line1')).toBe(9)
+    expect(engravingFontSize('', 'classic', 'line1')).toBe(4.5)
+  })
+})
+
+describe('grabado con logo', () => {
+  const base = { ...defaultEngraving, line1: 'Andrea' }
+  it('suma el archivo del logo al final del resumen, sin saltos de línea', () => {
+    expect(engravingSummary(base, 'logo\nmarca.png')).toMatch(/ · Logo: logo marca\.png$/)
+    expect(engravingSummary(base)).not.toContain('Logo:')
+  })
+
+  it('con solo el logo no habla de letra', () => {
+    const summary = logoEngravingSummary(defaultEngraving, 'marca.svg')
+    expect(summary).toContain('Grabado: solo el logo')
+    expect(summary).not.toContain('Letra:')
+    expect(summary).toContain('Logo: marca.svg')
   })
 })

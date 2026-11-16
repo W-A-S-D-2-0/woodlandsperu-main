@@ -133,7 +133,7 @@ export const homeContent = {
     'Terminadas a mano por maestros artesanos', // Ddnb14mEWhZ
     'Sin lacas químicas', // Ddnb14mEWhZ
     'Garantía de por vida', // catálogo oficial
-    'Mantenimiento gratuito al año', // catálogo oficial
+    'Mantenimiento gratuito el primer año', // catálogo oficial; solo el primer año (aclaración del equipo, 2026-11-16)
     'Resistentes a hongos, humedad y calor', // catálogo oficial
     'Empresa familiar peruana', // DdKwV9ixBFP
   ],
@@ -200,7 +200,7 @@ export const homeContent = {
     body: 'La calidad no termina con la venta. Cuando tu tabla necesite renovarse, la recibimos, la restauramos y te la devolvemos lista para muchos años más.', // DdmvpUED7xP
     points: [
       { title: 'Garantía de por vida', body: 'Cada tabla se entrega con certificado de garantía.' }, // catálogo oficial
-      { title: 'Mantenimiento gratuito al año', body: 'Una restauración gratuita cada año para que tu tabla luzca como nueva.' }, // catálogo oficial
+      { title: 'Mantenimiento gratuito el primer año', body: 'Una restauración gratuita durante el primer año para que tu tabla luzca como nueva.' }, // catálogo oficial
       { title: 'Resistente por naturaleza', body: 'La teca resiste hongos, humedad y calor, y repele el agua, las grasas y las manchas.' }, // catálogo oficial
     ],
   },

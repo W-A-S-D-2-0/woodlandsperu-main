@@ -1,8 +1,23 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { useId, useRef, useState, type CSSProperties } from 'react'
+import { engravingFonts, engravingMotifs, engravingPositions, naturalAlign, type EngravingFont, type EngravingMotif as MotifValue, type EngravingPosition } from '../../content/engraving'
 import { homeContent, landingImages } from '../../content/home'
 import { usePointerDepth } from '../../hooks/useScrollProgress'
 import { openChat } from '../chat/open-chat'
-import { defaultCorporate, validateLogoFile, type CorporateValues } from './logo-logic'
+import { alignClass, fontClass, motifHeight } from '../engraving/EngravingBoard'
+import { EngravingMotif } from '../engraving/EngravingMotif'
+import { EngravedLogo, FontPicker, LogoUpload, MotifPicker, PositionPicker, useLogoFile } from '../engraving/EngravingPickers'
+import { cleanLine, engravingFontSize } from '../engraving/engraving-logic'
+import { defaultCorporate, type CorporateValues } from './logo-logic'
+
+/** Dónde queda el bloque grabado (logo, texto y dibujo) sobre la foto de la tabla. */
+const placement: Record<EngravingPosition, CSSProperties> = {
+  center: { inset: 0, justifyContent: 'center' },
+  'top-left': { top: '10%', left: '7%' },
+  'top-right': { top: '10%', right: '7%' },
+  'bottom-left': { bottom: '10%', left: '7%' },
+  'bottom-right': { bottom: '10%', right: '7%' },
+}
+const TEXT_MAX = 40
 
 const inputClass =
   'min-h-12 w-full rounded-lg border border-linea bg-white px-4 text-base text-carbon placeholder:text-carbon-600/60 focus-visible:border-carbon'
@@ -29,31 +44,35 @@ export function LogoChapter() {
   const sectionRef = useRef<HTMLDivElement>(null)
   usePointerDepth(sectionRef)
   const [values, setValues] = useState<CorporateValues>(defaultCorporate)
-  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const { logo, error, onFile, clear } = useLogoFile()
   const [scale, setScale] = useState(45)
-  const [error, setError] = useState<string | null>(null)
+  // «Más opciones», como en «Para ti»: dónde va el grabado, la letra de un texto opcional y un dibujo.
+  const [text, setText] = useState('')
+  const [position, setPosition] = useState<EngravingPosition>('center')
+  const [font, setFont] = useState<EngravingFont>('classic')
+  const [motif, setMotif] = useState<MotifValue>('none')
+  const [showMore, setShowMore] = useState(false)
   const boardImage = landingImages.engraveBoard
   const { audiences } = homeContent
   const [, restaurants, companies] = audiences.items
 
-  // Libera la URL temporal del logo al cambiarlo o al salir.
-  useEffect(() => () => {
-    if (logoUrl) URL.revokeObjectURL(logoUrl)
-  }, [logoUrl])
-
-  function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    const problem = validateLogoFile(file)
-    setError(problem)
-    if (problem) return
-    setLogoUrl(URL.createObjectURL(file))
-    setValues((v) => ({ ...v, logoName: file.name }))
-  }
+  const cleanText = cleanLine(text.trim(), TEXT_MAX).trim()
+  const textSize = engravingFontSize(cleanText, font, 'line1', position === 'center' ? 70 : 45)
+  const corner = position !== 'center'
+  const label = <T extends string>(options: readonly { value: T; label: string }[], value: T) => options.find((o) => o.value === value)?.label ?? value
+  const choicesSummary = [label(engravingPositions, position), `Letra ${label(engravingFonts, font).toLowerCase()}`, label(engravingMotifs, motif)].join(' · ')
 
   function order() {
     const quantity = Number.isFinite(values.quantity) && values.quantity >= 1 ? Math.trunc(values.quantity) : 10
-    const details = [values.logoName ? `archivo del logo: ${values.logoName}` : null, values.size.trim() && `medida: ${values.size.trim()}`, values.when.trim() && `para: ${values.when.trim()}`].filter(Boolean)
+    const details = [
+      logo ? `archivo del logo: ${cleanLine(logo.name, 80)}` : null,
+      cleanText && `texto: "${cleanText}"`,
+      `posición: ${label(engravingPositions, position).toLowerCase()}`,
+      cleanText && `letra: ${label(engravingFonts, font).toLowerCase()}`,
+      motif !== 'none' && `dibujo: ${label(engravingMotifs, motif).toLowerCase()}`,
+      values.size.trim() && `medida: ${values.size.trim()}`,
+      values.when.trim() && `para: ${values.when.trim()}`,
+    ].filter(Boolean)
     openChat(`Quiero hacer un pedido de ${quantity} tablas con el logo de mi empresa${details.length ? ` (${details.join('; ')})` : ''}`)
   }
 
@@ -65,19 +84,22 @@ export function LogoChapter() {
           <div className="rounded-lg bg-[radial-gradient(circle_at_50%_35%,var(--color-marfil),var(--color-beige)_75%)] p-4 shadow-[0_30px_60px_-40px_rgb(43_33_24/0.55)] ring-1 ring-linea sm:p-8">
           <div
             role="img"
-            aria-label={logoUrl ? `Vista previa de la tabla con tu logo (${values.logoName})` : 'Vista previa de la tabla, aún sin logo'}
+            aria-label={logo ? `Vista previa de la tabla con tu logo (${logo.name})${cleanText ? ` y el texto «${cleanText}»` : ''}` : cleanText ? `Vista previa de la tabla con el texto «${cleanText}»` : 'Vista previa de la tabla, aún sin logo'}
             className="board tilt relative mx-auto aspect-[3/2] max-h-[34dvh] w-full overflow-hidden rounded-2xl lg:max-h-none"
             style={boardImage ? { backgroundImage: `url(${boardImage.src})`, backgroundSize: 'cover' } : undefined}
           >
             {/* El mismo tono de teca que en «Para ti». */}
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-ambar/40 mix-blend-multiply" />
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt=""
-                className="absolute top-1/2 left-1/2 max-h-[70%] -translate-x-1/2 -translate-y-1/2 object-contain opacity-75 mix-blend-multiply [filter:grayscale(1)_contrast(1.8)]"
-                style={{ width: `${scale}%` }}
-              />
+            {logo || cleanText || motif !== 'none' ? (
+              <div className={`absolute flex flex-col gap-[0.35em] ${alignClass[naturalAlign(position)]}`} style={placement[position]}>
+                <EngravingMotif motif={motif} className="text-carbon/90 mix-blend-multiply" style={{ height: motifHeight(cleanText ? textSize : 4) }} />
+                {logo && <EngravedLogo logo={logo} width={`${corner ? Math.round(scale * 0.6) : scale}cqw`} />}
+                {cleanText && (
+                  <span className={`block leading-tight whitespace-nowrap text-carbon/90 mix-blend-multiply ${fontClass[font]}`} style={{ fontSize: `${textSize}cqw` }}>
+                    {cleanText}
+                  </span>
+                )}
+              </div>
             ) : (
               <p className="absolute inset-0 grid place-items-center px-6 text-center font-display text-[clamp(1rem,5cqw,1.75rem)] text-carbon/75 mix-blend-multiply">
                 Sube tu logo y míralo grabado
@@ -106,27 +128,45 @@ export function LogoChapter() {
             </ul>
           </div>
 
-          <Labeled label="Tu logo" hint="PNG, JPG, SVG o WebP, hasta 5 MB. Se ve solo en tu pantalla.">
-            {(id) => (
-              <input
-                id={id}
-                type="file"
-                accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                onChange={onFile}
-                className={`${inputClass} py-2 file:mr-4 file:min-h-8 file:rounded-md file:border-0 file:bg-carbon file:px-4 file:text-xs file:font-semibold file:tracking-[0.14em] file:text-marfil file:uppercase`}
-              />
-            )}
-          </Labeled>
-          {error && (
-            <p role="alert" className="text-sm font-semibold text-alerta">
-              {error}
-            </p>
-          )}
-          {logoUrl && (
+          <div className="grid gap-1.5">
+            <p className="text-sm font-semibold text-carbon">Tu logo</p>
+            <LogoUpload logo={logo} error={error} onFile={onFile} onClear={clear} />
+          </div>
+          {logo && (
             <Labeled label="Tamaño del logo en la vista previa">
               {(id) => <input id={id} type="range" min={20} max={70} value={scale} onChange={(e) => setScale(Number(e.target.value))} className="min-h-11 w-full accent-carbon" />}
             </Labeled>
           )}
+
+          <Labeled label="Texto junto al logo (opcional)" hint="Un lema, el nombre del local o una fecha.">
+            {(id) => <input id={id} className={inputClass} maxLength={TEXT_MAX} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />}
+          </Labeled>
+
+          {/* Las mismas opciones que en «Para ti»: dónde va el grabado (logo incluido), la letra y un dibujo. */}
+          <div>
+            <button
+              type="button"
+              aria-expanded={showMore}
+              aria-controls="logo-more"
+              onClick={() => setShowMore((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 rounded-lg border border-linea bg-white/80 px-4 py-3 text-left transition-colors hover:border-carbon"
+            >
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-sm font-semibold text-carbon">Más opciones (opcional)</span>
+                <span className="truncate text-xs text-carbon-600">{choicesSummary}</span>
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-5 shrink-0 text-carbon transition-transform duration-300 ${showMore ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {showMore && (
+              <div id="logo-more" className="mt-5 grid animate-rise gap-6">
+                <PositionPicker name="logo" value={position} onChange={setPosition} />
+                <FontPicker name="logo" value={font} sample={cleanText || 'Tu marca'} onChange={setFont} />
+                <MotifPicker name="logo" value={motif} onChange={setMotif} />
+              </div>
+            )}
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Labeled label="Unidades">

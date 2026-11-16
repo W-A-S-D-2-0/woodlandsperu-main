@@ -17,17 +17,20 @@ export function ProcessChapter() {
     <section ref={ref} className="chapter grain bg-marfil py-24 sm:py-32" aria-labelledby="process-title">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div>
-          <p className="text-xs font-semibold tracking-[0.22em] text-madera-700 uppercase">Después de pedir</p>
-          <h2 id="process-title" className="title-script mt-4 max-w-md text-4xl leading-tight sm:text-5xl">
-            Así sigue tu pedido.
+          {/* Textos del equipo (2026-11-16). */}
+          <h2 id="process-title" className="title-script max-w-md text-4xl leading-tight sm:text-5xl">
+            Tu pedido, paso a paso
           </h2>
-          <p className="mt-4 max-w-md text-lg text-carbon-600">Desde que lo recibimos hasta que llega a tu mesa, puedes ver en qué paso va en tu carrito, arriba.</p>
+          <p className="mt-4 max-w-md text-lg text-carbon-600">En Woodland queremos que disfrutes también el proceso de recibir tu compra.</p>
+          <p className="mt-3 max-w-md text-lg text-carbon-600">
+            Desde que confirmamos tu pedido hasta que llega a tus manos, podrás consultar su estado y seguir cada etapa desde el ícono de tu carrito, en la parte superior de la página.
+          </p>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_CART_EVENT))}
             className="mt-6 inline-flex min-h-12 items-center justify-center rounded-md border border-carbon px-6 text-xs font-semibold tracking-[0.18em] text-carbon uppercase transition-colors hover:bg-carbon hover:text-marfil"
           >
-            Ver mis pedidos
+            Consulta el estado de tu pedido
           </button>
 
           <ol className="relative mt-12 grid gap-9 pl-9">

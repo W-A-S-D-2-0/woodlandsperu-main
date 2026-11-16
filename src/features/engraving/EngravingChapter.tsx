@@ -1,28 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  engravingAligns,
-  engravingContent,
-  engravingFonts,
-  engravingLimits,
-  engravingMotifs,
-  engravingPositions,
-  engravingSizes,
-  type EngravingAlign,
-  type EngravingFont,
-  type EngravingMotif as MotifValue,
-  type EngravingPosition,
-} from '../../content/engraving'
+import { engravingContent, engravingFonts, engravingLimits, engravingMotifs, engravingPositions, engravingSizes, type EngravingFont } from '../../content/engraving'
 import { boardScale, boardShapeForSize, boardSize } from '../../content/board-shapes'
 import { modelPhotos } from '../../content/model-photos'
 import { useCatalog } from '../catalog/use-catalog'
 import { openChat, SELECT_MODEL_EVENT, type SelectedModel } from '../chat/open-chat'
 import { alignClass, blockClass, BoardSilhouette, fontClass, motifHeight, textPlacement, textShape } from './EngravingBoard'
 import { EngravingMotif, motifLabel } from './EngravingMotif'
+import { AlignPicker, EngravedLogo, FontPicker, LogoUpload, MotifPicker, optionClass, PositionPicker, useLogoFile } from './EngravingPickers'
 import {
   defaultEngraving,
   effectiveAlign,
   engravingSummary,
   engravingFontSize,
+  logoEngravingSummary,
   hasEngravingText,
   normalizeEngraving,
   type EngravingValues,
@@ -33,12 +23,6 @@ const sizeLabel = (dimensions: string) => `${dimensions.replaceAll('*', ' × ')}
 
 const inputClass =
   'min-h-12 w-full rounded-lg border border-linea bg-white px-4 text-base text-carbon placeholder:text-carbon-600/60 focus-visible:border-carbon'
-
-/** Botón de opción con esquinas suaves. */
-const optionClass = (on: boolean) =>
-  `cursor-pointer rounded-lg border transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-carbon ${
-    on ? 'border-carbon bg-carbon text-marfil' : 'border-linea bg-white text-carbon hover:border-carbon'
-  }`
 
 /** Encabezado de cada paso: número en un círculo cobre y título. */
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -68,127 +52,6 @@ function Labeled({ label, hint, count, children }: { label: string; hint?: strin
       {children(id)}
       {hint && <p className="text-xs text-carbon-600">{hint}</p>}
     </div>
-  )
-}
-
-/** Dónde va el grabado: un dibujo de la tabla con un punto en cada lugar posible. */
-const spot: Record<EngravingPosition, string> = {
-  'top-left': 'top-[8%] left-[6%]',
-  'top-right': 'top-[8%] right-[6%]',
-  'bottom-left': 'bottom-[8%] left-[6%]',
-  'bottom-right': 'bottom-[8%] right-[6%]',
-  center: 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
-}
-
-function PositionPicker({ value, onChange }: { value: EngravingPosition; onChange: (value: EngravingPosition) => void }) {
-  const chosen = engravingPositions.find((p) => p.value === value)?.label
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold text-carbon">Dónde va el grabado</legend>
-      <div className="flex flex-wrap items-center gap-5">
-        <div className="relative aspect-[3/2] w-52 max-w-full rounded-lg border border-madera/40 bg-arena shadow-[inset_0_2px_8px_rgb(43_33_24/0.18)]">
-          {engravingPositions.map((p) => {
-            const on = p.value === value
-            return (
-              <label key={p.value} className={`absolute ${spot[p.value]} grid size-10 cursor-pointer place-items-center has-[:focus-visible]:rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-carbon`} title={p.label}>
-                <input type="radio" name="engrave-position" value={p.value} checked={on} onChange={() => onChange(p.value)} className="sr-only" />
-                <span className="sr-only">{p.label}</span>
-                <span
-                  aria-hidden="true"
-                  className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${on ? 'border-carbon bg-carbon' : 'border-carbon/40 bg-marfil/80 hover:border-carbon'}`}
-                >
-                  {on && <span className="size-2 rounded-full bg-marfil" />}
-                </span>
-              </label>
-            )
-          })}
-        </div>
-        <p className="text-sm text-carbon-600">
-          <span className="block font-semibold text-carbon">{chosen}</span>
-          Toca un punto de la tabla.
-        </p>
-      </div>
-    </fieldset>
-  )
-}
-
-/** Letra: cada opción muestra el texto escrito en esa letra. */
-function FontPicker({ value, sample, onChange }: { value: EngravingFont; sample: string; onChange: (value: EngravingFont) => void }) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold text-carbon">Letra</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {engravingFonts.map((f) => {
-          const on = f.value === value
-          return (
-            <label key={f.value} className={`grid min-h-16 place-items-center gap-0.5 px-2 py-2 text-center ${optionClass(on)}`}>
-              <input type="radio" name="engrave-font" value={f.value} checked={on} onChange={() => onChange(f.value)} className="sr-only" />
-              <span className={`block max-w-full truncate ${fontClass[f.value]} ${f.value === 'modern' ? 'text-sm' : 'text-2xl'}`}>{sample}</span>
-              <span className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${on ? 'text-marfil/80' : 'text-carbon-600'}`}>{f.label}</span>
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
-  )
-}
-
-/** Alinear: tres íconos de líneas. */
-function AlignIcon({ align }: { align: EngravingAlign }) {
-  const start = (width: number) => (align === 'left' ? 4 : align === 'center' ? 12 - width / 2 : 20 - width)
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      {[16, 10, 14].map((width, i) => (
-        <line key={i} x1={start(width)} x2={start(width) + width} y1={7 + i * 5} y2={7 + i * 5} />
-      ))}
-    </svg>
-  )
-}
-
-function AlignPicker({ value, onChange }: { value: EngravingAlign; onChange: (value: EngravingAlign) => void }) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold text-carbon">Alinear las líneas entre sí</legend>
-      <div className="flex flex-wrap gap-2">
-        {engravingAligns.map((a) => {
-          const on = a.value === value
-          return (
-            <label key={a.value} className={`flex min-h-12 items-center gap-2 px-4 text-sm font-semibold ${optionClass(on)}`}>
-              <input type="radio" name="engrave-align" value={a.value} checked={on} onChange={() => onChange(a.value)} className="sr-only" />
-              <AlignIcon align={a.value} />
-              {a.label}
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
-  )
-}
-
-/** Dibujo: se ven los propios dibujos. */
-function MotifPicker({ value, onChange }: { value: MotifValue; onChange: (value: MotifValue) => void }) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold text-carbon">Dibujo</legend>
-      <div className="grid grid-cols-4 gap-2">
-        {engravingMotifs.map((m) => {
-          const on = m.value === value
-          return (
-            <label key={m.value} className={`grid min-h-20 place-items-center gap-1.5 px-1 py-2.5 text-center ${optionClass(on)}`}>
-              <input type="radio" name="engrave-motif" value={m.value} checked={on} onChange={() => onChange(m.value)} className="sr-only" />
-              {m.value === 'none' ? (
-                <span aria-hidden="true" className="grid h-8 place-items-center text-2xl leading-none">
-                  —
-                </span>
-              ) : (
-                <EngravingMotif motif={m.value} style={{ height: '2rem' }} />
-              )}
-              <span className="text-xs font-semibold">{m.label}</span>
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
   )
 }
 
@@ -227,6 +90,8 @@ export function EngravingChapter() {
   const [showLine2, setShowLine2] = useState(false)
   const [showMore, setShowMore] = useState(false)
   const [pickingBoard, setPickingBoard] = useState(false)
+  // Logo opcional junto al texto (o solo el logo): se ve en la tabla y su nombre viaja al pedido.
+  const { logo, error: logoError, onFile: onLogoFile, clear: clearLogo } = useLogoFile()
 
   const products = useMemo(() => (catalog.kind === 'ok' ? catalog.data.products : []), [catalog])
   // Sin elección todavía se muestra el primer modelo: la vista previa siempre tiene una tabla real.
@@ -291,7 +156,7 @@ export function EngravingChapter() {
     setProductId(id)
     setVariantId(products.find((p) => p.id === id)?.variants[0]?.id ?? '')
   }
-  const ready = hasEngravingText(values)
+  const ready = hasEngravingText(values) || logo !== null
   const clean = burned
   // Lo que se dibuja: lo ya grabado o, mientras no hay texto, las opciones elegidas.
   const shown = clean ?? values
@@ -309,8 +174,9 @@ export function EngravingChapter() {
     if (!ready) return
     // El chat recibe el modelo y el grabado ya escritos: no hay que repetirlos.
     const what = variant && product ? `${product.name} · ${variant.name}` : 'una tabla grabada'
-    if (quantity) openChat(`Quiero ${quantity} ${quantity === 1 ? 'unidad' : 'unidades'} de ${what}. ${engravingSummary(values)}`)
-    else openChat(`Quiero pedir ${what}. ${engravingSummary(values)}`)
+    const summary = hasEngravingText(values) ? engravingSummary(values, logo?.name) : logoEngravingSummary(values, logo?.name ?? '')
+    if (quantity) openChat(`Quiero ${quantity} ${quantity === 1 ? 'unidad' : 'unidades'} de ${what}. ${summary}`)
+    else openChat(`Quiero pedir ${what}. ${summary}`)
   }
 
   const cta = (
@@ -323,7 +189,7 @@ export function EngravingChapter() {
       >
         {engravingContent.cta}
       </button>
-      {!ready && <p className="text-center text-xs text-carbon-600">Escribe lo que quieres grabar para continuar.</p>}
+      {!ready && <p className="text-center text-xs text-carbon-600">Escribe lo que quieres grabar o sube tu logo para continuar.</p>}
     </div>
   )
 
@@ -458,6 +324,7 @@ export function EngravingChapter() {
                 </div>
               </fieldset>
             )}
+            <LogoUpload logo={logo} error={logoError} onFile={onLogoFile} onClear={clearLogo} label="Subir logo (opcional)" />
           </Step>
 
           {/* Lo demás ya viene elegido (esquina inferior derecha, letra clásica, sin dibujo): solo lo abre quien quiere cambiarlo. */}
@@ -479,11 +346,11 @@ export function EngravingChapter() {
             </button>
             {showMore && (
               <div id="engrave-more" className="mt-5 grid animate-rise gap-6">
-                <PositionPicker value={values.position} onChange={setPosition} />
-                <FontPicker value={values.font} sample={sample} onChange={(v) => set('font', v)} />
-                <MotifPicker value={values.motif} onChange={(v) => set('motif', v)} />
-                {(values.line2.trim() !== '' || values.motif !== 'none') && (
-                  <AlignPicker value={effectiveAlign(values, values.position)} onChange={(v) => set('align', v)} />
+                <PositionPicker name="engrave" value={values.position} onChange={setPosition} />
+                <FontPicker name="engrave" value={values.font} sample={sample} onChange={(v) => set('font', v)} />
+                <MotifPicker name="engrave" value={values.motif} onChange={(v) => set('motif', v)} />
+                {(values.line2.trim() !== '' || values.motif !== 'none' || logo !== null) && (
+                  <AlignPicker name="engrave" value={effectiveAlign(values, values.position)} onChange={(v) => set('align', v)} />
                 )}
               </div>
             )}
@@ -508,9 +375,10 @@ export function EngravingChapter() {
                 shape={shape}
                 scale={scale}
                 className="animate-chip-in drop-shadow-[0_18px_22px_rgb(43_33_24/0.28)]"
-                label={`Vista previa${product ? ` en la tabla ${product.name}${variant ? ` ${variant.name}` : ''}` : ''}: ${clean ? `${clean.line1}${clean.line2 ? `, ${clean.line2}` : ''}${clean.motif !== 'none' ? `, con ${motifLabel(clean.motif)}` : ''}` : 'aún sin texto'}`}
+                label={`Vista previa${product ? ` en la tabla ${product.name}${variant ? ` ${variant.name}` : ''}` : ''}: ${clean ? `${clean.line1}${clean.line2 ? `, ${clean.line2}` : ''}${clean.motif !== 'none' ? `, con ${motifLabel(clean.motif)}` : ''}` : 'aún sin texto'}${logo ? `, con tu logo (${logo.name})` : ''}`}
               >
                 <div className={`absolute flex flex-col gap-[0.35em] ${blockClass(shown.position)} ${alignClass[effectiveAlign(shown, shown.position)]}`} style={textPlacement(shown.position, writeShape)}>
+                  {logo && <EngravedLogo logo={logo} width={values.position === 'center' ? '34cqw' : '20cqw'} light={shape.dark} className="animate-chip-in" />}
                   {clean ? (
                     <>
                       <EngravingMotif
@@ -522,7 +390,7 @@ export function EngravingChapter() {
                       <EngravedLine text={clean.line1} font={clean.font} size={size1} runKey={`1-${runKey}`} animate light={shape.dark} />
                       {clean.line2 && <EngravedLine text={clean.line2} font={clean.font} size={size2} runKey={`2-${runKey}`} animate light={shape.dark} />}
                     </>
-                  ) : (
+                  ) : logo ? null : (
                     <span
                       className={`block whitespace-nowrap ${shape.dark ? 'text-marfil/85' : 'text-carbon/80 mix-blend-multiply'} ${fontClass[values.font]} ${inView ? 'burn-run' : ''}`}
                       style={{ fontSize: `${engravingFontSize(engravingContent.placeholder, values.font, 'line1', writeShape.room)}cqw` }}

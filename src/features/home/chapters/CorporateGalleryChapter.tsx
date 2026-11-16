@@ -84,7 +84,7 @@ export function CorporateGalleryChapter() {
           </button>
         </div>
       </Container>
-      {open !== null && <Lightbox images={photos.map(({ src, alt }) => ({ src, alt, caption: alt }))} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+      {open !== null && <Lightbox images={photos.map(({ src, alt }) => ({ src, alt }))} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
     </section>
   )
 }

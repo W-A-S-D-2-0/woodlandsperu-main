@@ -68,11 +68,20 @@ function styleSummary(v: EngravingValues): string[] {
   ].filter((part): part is string => part !== null)
 }
 
-/** Texto que viaja a la cotización como personalización (máximo 1000 caracteres en la API). */
-export function engravingSummary(values: EngravingValues): string {
+/** Nombre del archivo del logo, corto y sin saltos de línea (el archivo en sí no se envía). */
+const logoPart = (logoName?: string | null) => (logoName ? [`Logo: ${cleanLine(logoName.trim(), 80)}`] : [])
+
+/** Texto que viaja a la cotización como personalización (máximo 1000 caracteres en la API). Con logo, se suma su archivo al final. */
+export function engravingSummary(values: EngravingValues, logoName?: string | null): string {
   const v = normalizeEngraving(values)
   const lines = [`"${v.line1}"`, v.line2 ? `"${v.line2}"` : null].filter(Boolean).join(' / ')
-  return [`Grabado: ${lines}`, `Posición: ${label(engravingPositions, v.position)}`, `Letra: ${label(engravingFonts, v.font)}`, ...styleSummary(v)].join(' · ')
+  return [`Grabado: ${lines}`, `Posición: ${label(engravingPositions, v.position)}`, `Letra: ${label(engravingFonts, v.font)}`, ...styleSummary(v), ...logoPart(logoName)].join(' · ')
+}
+
+/** Lo mismo cuando solo se graba el logo, sin texto: la letra no aplica. */
+export function logoEngravingSummary(values: EngravingValues, logoName: string): string {
+  const v = normalizeEngraving(values)
+  return ['Grabado: solo el logo', `Posición: ${label(engravingPositions, v.position)}`, ...styleSummary(v), ...logoPart(logoName)].join(' · ')
 }
 
 const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -121,8 +130,8 @@ export function decodeStyle(value: string | null | undefined): EngravingStyle {
 
 /** Ancho aproximado de un carácter respecto del tamaño de letra, por estilo (la moderna va en mayúsculas). */
 const charWidth: Record<EngravingFont, number> = { classic: 0.56, italic: 0.52, modern: 0.82 }
-/** Tope del tamaño, en unidades de ancho de la tabla: la línea destacada, la secundaria y las dos iguales. */
-const maxSize = { big: 9, small: 4.4, same: 6.2 } as const
+/** Tope del tamaño, en unidades de ancho de la tabla: la línea destacada, la secundaria y las dos iguales (a la mitad desde el 2026-11-16, pedido del equipo). */
+const maxSize = { big: 4.5, small: 2.2, same: 3.1 } as const
 
 /** Qué tamaño le toca a una línea según lo que se eligió: la de arriba más grande (lo de siempre), la de abajo o iguales. */
 export function lineRole(line: 'line1' | 'line2', sizes: EngravingSizes = 'top', hasLine2 = true): keyof typeof maxSize {
