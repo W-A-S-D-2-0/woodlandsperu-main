@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { brigitte } from '../../content/site'
 import { EngravingBoard } from '../engraving/EngravingBoard'
 import { positionLabel, whatsappUrl, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
-import { formatSizes, isPlainText, parseBody, parseRich, photoForModel, splitFlowFooter, typedLength, type BodyBlock } from './chat-logic'
+import { PROOF_BUTTON_LABEL } from '../../content/payment'
+import { paymentStatusText } from '../orders/my-orders'
+import { formatSizes, isPlainText, parseBody, parsePaymentRequest, parseRich, photoForModel, splitFlowFooter, typedLength, type BodyBlock, type PaymentRequest } from './chat-logic'
 import { useDragScroll } from './useDragScroll'
 
 /** Texto que se escribe solo, letra a letra, en poco más de un segundo. El lector de pantalla recibe el texto completo desde el inicio. */
@@ -102,7 +104,7 @@ function ProductCarousel({ items, onAsk, onSeeAll }: { items: ProductBlock[]; on
                 <span className="font-semibold">Medidas:</span> {formatSizes(item.sizes)}
               </p>
               {onAsk && (
-                <button type="button" className="mt-auto rounded-full bg-nogal px-3 py-1.5 text-xs font-semibold text-marfil transition-colors hover:bg-madera-700" onClick={() => onAsk(`Quiero hacer un pedido de ${item.name}`)}>
+                <button type="button" className="mt-auto rounded-full bg-nogal px-3 py-1.5 text-xs font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700" onClick={() => onAsk(`Quiero hacer un pedido de ${item.name}`)}>
                   Pedir este modelo
                 </button>
               )}
@@ -112,7 +114,7 @@ function ProductCarousel({ items, onAsk, onSeeAll }: { items: ProductBlock[]; on
       })}
     </div>
     {onSeeAll && (
-      <button type="button" className="justify-self-start rounded-full border border-madera/60 px-3.5 py-1.5 text-xs font-semibold text-nogal transition-colors hover:bg-nogal hover:text-marfil" onClick={onSeeAll}>
+      <button type="button" className="justify-self-start rounded-full border border-madera/60 px-3.5 py-1.5 text-xs font-semibold text-nogal transition-all duration-200 active:scale-95 hover:bg-nogal hover:text-marfil" onClick={onSeeAll}>
         Ver todo en la web ↓
       </button>
     )}
@@ -149,7 +151,7 @@ function PreviewCarousel({ marker, onAsk }: { marker: PreviewMarker; onAsk?: (me
           <EngravingBoard line1={marker.line1} line2={marker.line2} font={marker.font} position={position} model={marker.model} style={marker.style} />
           <p className="px-1 text-xs font-semibold text-nogal">{positionLabel(position)}</p>
           {onAsk && (
-            <button type="button" className="rounded-full bg-nogal px-3 py-1.5 text-xs font-semibold text-marfil transition-colors hover:bg-madera-700" onClick={() => onAsk(`Prefiero la posición ${positionLabel(position)}`)}>
+            <button type="button" className="rounded-full bg-nogal px-3 py-1.5 text-xs font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700" onClick={() => onAsk(`Prefiero la posición ${positionLabel(position)}`)}>
               Quiero esta posición
             </button>
           )}
@@ -166,7 +168,7 @@ function WhatsappButton({ marker }: { marker: WhatsappMarker }) {
       href={whatsappUrl(brigitte.whatsapp, marker)}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-10 items-center justify-center gap-2 justify-self-start rounded-full bg-selva px-4 py-2 text-xs font-semibold text-marfil shadow-sm transition-colors hover:bg-nogal"
+      className="inline-flex min-h-10 items-center justify-center gap-2 justify-self-start rounded-full bg-selva px-4 py-2 text-xs font-semibold text-marfil shadow-sm transition-all duration-200 active:scale-95 hover:bg-nogal"
     >
       Escribirle a {brigitte.name} por WhatsApp
     </a>
@@ -177,15 +179,59 @@ function WhatsappButton({ marker }: { marker: WhatsappMarker }) {
  * Un mensaje del asistente. Si es una pregunta del pedido paso a paso, la frase «escribe cancelar» no se muestra:
  * en su lugar va el botón «Cancelar» (`onCancel`, solo en el último mensaje, que es el que está esperando respuesta).
  */
-export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void }) {
+/**
+ * El pedido de pago de Teca como tarjeta: check que se dibuja, el pedido registrado con «Falta pagar», los datos para pagar
+ * y el botón para subir la captura. Todo sale del mensaje; el pedido se confirma cuando el equipo verifica el pago.
+ */
+function PaymentCard({ pay, onUpload }: { pay: PaymentRequest; onUpload?: () => void }) {
+  return (
+    <div className="grid animate-card-pop justify-items-center gap-2.5 rounded-2xl bg-beige/70 px-4 py-4 text-center whitespace-normal">
+      <svg viewBox="0 0 48 48" className="size-12 text-selva" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" pathLength={1} className="animate-draw" />
+        <path d="m15 24.5 6 6 12-13" pathLength={1} className="animate-draw [animation-delay:450ms]" />
+      </svg>
+      <p className="font-display text-2xl leading-tight text-nogal">¡Pedido registrado!</p>
+      <span className="rounded-full bg-ambar/30 px-3 py-1 text-xs font-semibold text-madera-700">
+        {pay.code ? `${pay.code} · ` : ''}
+        {paymentStatusText.unpaid}
+      </span>
+      <p className="text-xs font-semibold tracking-[0.08em] text-carbon-600 uppercase">{pay.method === 'deposit' ? 'Paga por depósito o transferencia' : 'Paga por Yape o Plin'}</p>
+      <dl className="grid w-full gap-1.5 rounded-xl bg-white/80 px-3 py-2.5 text-left text-xs">
+        {pay.rows.map((row, i) => (
+          <div key={i} className="flex items-baseline justify-between gap-3">
+            {row.label && <dt className="shrink-0 text-carbon-600">{row.label}</dt>}
+            <dd className="text-right font-semibold break-words text-nogal">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {pay.note && <p className="text-xs leading-relaxed text-carbon-600">{pay.note}</p>}
+      {onUpload && (
+        <button
+          type="button"
+          className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-selva px-5 text-sm font-semibold text-marfil shadow-sm transition-all duration-200 hover:bg-nogal active:scale-95"
+          onClick={onUpload}
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+          </svg>
+          {PROOF_BUTTON_LABEL}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel, onUpload }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void; onUpload?: () => void }) {
   const { text, inFlow } = splitFlowFooter(body)
+  const pay = parsePaymentRequest(text)
+  if (pay) return <PaymentCard pay={pay} onUpload={onUpload} />
   return (
     <>
       <ChatContent body={text} typing={typing} onAsk={onAsk} onSeeAll={onSeeAll} />
       {inFlow && onCancel && (
         <button
           type="button"
-          className="mt-2 inline-flex min-h-9 items-center rounded-full border border-madera-700/60 px-4 text-xs font-semibold text-madera-700 transition-colors hover:bg-madera-700 hover:text-marfil"
+          className="mt-2 inline-flex min-h-9 items-center rounded-full border border-madera-700/60 px-4 text-xs font-semibold text-madera-700 transition-all duration-200 active:scale-95 hover:bg-madera-700 hover:text-marfil"
           onClick={onCancel}
         >
           Cancelar

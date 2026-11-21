@@ -3,6 +3,7 @@ import { endsOperation, isGreetingWord } from '../../content/chat-greeting'
 import { guideChip } from './site-guide'
 import { modelPhotos, type ModelPhoto } from '../../content/model-photos'
 import { parseMarkerLine, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
+import { PROOF_BUTTON_LABEL } from '../../content/payment'
 
 /** Lógica del widget de chat. Sin React: se prueba sola. */
 
@@ -400,4 +401,43 @@ export function resolveNumberReply(message: string, options: NumberedOption[]): 
   const n = message.trim().replace(/[.)]$/, '')
   const option = options.find((o) => o.n === n)
   return option ? (option.value ?? option.text) : message
+}
+
+/** Datos del mensaje en que Teca pide el pago (Yape/Plin o depósito), para mostrarlo como tarjeta en el chat. */
+export interface PaymentRequest {
+  method: 'yape_plin' | 'deposit'
+  /** Código del pedido (PED-…), si viene en el mensaje. */
+  code: string | null
+  /** Las viñetas «Monto: S/ …», «Número: …», etc. tal como las escribe Teca. */
+  rows: { label: string; value: string }[]
+  /** Lo que sigue a los datos: cómo subir la constancia y que el equipo confirma el pedido. */
+  note: string
+}
+
+const PAYMENT_HEAD = /Paga (ahora por Yape o Plin|por depósito o transferencia):/
+
+/**
+ * Lee el mensaje de pago que arma el servidor (paymentRequestText / depositRequestText). Null si el mensaje no es ese.
+ * Solo reacomoda lo que el mensaje ya dice: no agrega montos, números ni estados.
+ */
+export function parsePaymentRequest(body: string): PaymentRequest | null {
+  if (!body.includes(PROOF_BUTTON_LABEL)) return null
+  const start = body.search(PAYMENT_HEAD)
+  if (start < 0) return null
+  const rest = body.slice(start)
+  const rows = rest
+    .split('\n')
+    .filter((line) => line.startsWith('• '))
+    .map((line) => {
+      const text = line.slice(2).trim()
+      const cut = text.indexOf(': ')
+      return cut < 0 ? { label: '', value: text } : { label: text.slice(0, cut), value: text.slice(cut + 2) }
+    })
+  if (rows.length === 0) return null
+  return {
+    method: rest.startsWith('Paga por dep') ? 'deposit' : 'yape_plin',
+    code: body.match(/\bPED-\d{6,}\b/)?.[0] ?? null,
+    rows,
+    note: rest.split('\n\n').at(-1)?.trim() ?? '',
+  }
 }

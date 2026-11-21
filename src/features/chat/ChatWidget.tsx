@@ -6,7 +6,7 @@ import { AuthedImage } from '../../components/ui/AuthedImage'
 import { WhatsappButton } from '../../components/ui/WhatsappButton'
 import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
 import { ApiError, apiFetch } from '../../lib/api'
-import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseProductRows, predictChips, type ProductRow, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
+import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parsePaymentRequest, parseProductRows, predictChips, type ProductRow, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
 import { ChatBody } from './ChatBody'
 import { ChatChips } from './ChatChips'
 import { OrderCard } from './OrderCard'
@@ -167,7 +167,10 @@ export function ChatWidget() {
 
   useEffect(() => {
     lastIdRef.current = lastMessageId(messages)
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+    // Al llegar un mensaje la conversación baja suave; al abrir el chat (o con «reducir movimiento») salta directo.
+    const list = listRef.current
+    const glide = !!list && list.scrollTop > 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    list?.scrollTo({ top: list.scrollHeight, behavior: glide ? 'smooth' : 'auto' })
   }, [messages, open, pending])
 
   async function submit(event?: FormEvent, preset?: string) {
@@ -345,6 +348,8 @@ export function ChatWidget() {
   const inFlow = !!last && last.body.includes('Pedido paso a paso')
   // Teca pidió el pago y espera la captura: el botón para subirla se destaca.
   const awaitingProof = !uploading && !!last && last.role !== 'customer' && last.body.includes(PROOF_BUTTON_LABEL)
+  // Si el pedido de pago se ve como tarjeta, su botón ya está ahí: no se repite abajo.
+  const proofInCard = awaitingProof && !!parsePaymentRequest(last.body)
   // La pregunta de los modelos se contesta en la tarjeta del pedido (modelo, cantidad y grabado), no con botones.
   const orderRows = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
   // Opciones numeradas a la vista: las del inicio o las que Teca acaba de ofrecer (fuera del pedido paso a paso).
@@ -406,15 +411,15 @@ export function ChatWidget() {
           {/* Quien prefiere hablar con una persona tiene el WhatsApp de Woodland a mano, sin salir del chat. */}
           <div className="flex items-center justify-between gap-3 border-b border-linea bg-beige/60 px-4 py-2">
             <p className="text-xs text-carbon-600">¿Prefieres hablar con una persona?</p>
-            <WhatsappButton label="Quiero hablar con un asesor" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-selva px-3.5 text-xs font-semibold text-marfil transition-colors hover:bg-nogal" />
+            <WhatsappButton label="Quiero hablar con un asesor" className="animate-nudge inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-selva px-3.5 text-xs font-semibold text-marfil transition-colors hover:bg-nogal" />
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col">
           <ol ref={listRef} className="grid flex-1 content-start gap-2.5 overflow-y-auto bg-[radial-gradient(circle_at_top,var(--color-beige)_0%,var(--color-marfil)_70%)] p-4" aria-live="polite" aria-label="Conversación" onScroll={onScroll}>
             {shown.map((m) => (
-              <li key={m.id} className={`${m.role !== 'customer' && parseBody(m.body).some((b) => b.kind !== 'text') ? 'w-full max-w-full' : 'max-w-[85%]'} rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${bubble[m.role] ?? bubble.system}`}>
+              <li key={m.id} className={`${m.role !== 'customer' && (parseBody(m.body).some((b) => b.kind !== 'text') || parsePaymentRequest(m.body)) ? 'w-full max-w-full' : 'max-w-[85%]'} rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${bubble[m.role] ?? bubble.system}`}>
                 {m.role === 'staff' && <span className="mb-0.5 block text-[0.7rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">Equipo Woodland</span>}
-                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !uploading ? () => void submit(undefined, 'cancelar') : undefined} />}
+                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !uploading ? () => void submit(undefined, 'cancelar') : undefined} onUpload={m.id === last?.id && awaitingProof ? () => fileRef.current?.click() : undefined} />}
                 {m.id === last?.id && orderRows && <OrderCard rows={orderRows} onSubmit={(message) => void submit(undefined, message)} onEngrave={engraveIn} />}
                 {m.attachment && (
                   <div className="mt-2">
@@ -479,7 +484,7 @@ export function ChatWidget() {
             else void submit(undefined, q)
           }} />}
 
-          {awaitingProof && (
+          {awaitingProof && !proofInCard && (
             <div className="animate-chip-in border-t border-linea px-3 pt-3">
               <button
                 type="button"
@@ -496,7 +501,7 @@ export function ChatWidget() {
           {error && (
             <div role="alert" className="flex animate-chip-in items-center justify-between gap-3 border-t border-madera-700/40 bg-madera-700/10 px-4 py-2 text-xs">
               <span>{error}</span>
-              <button type="button" disabled={sending || !text.trim()} className="shrink-0 rounded-full bg-nogal px-3 py-1.5 font-semibold text-marfil transition-colors hover:bg-madera-700 disabled:opacity-40" onClick={() => void submit()}>
+              <button type="button" disabled={sending || !text.trim()} className="shrink-0 rounded-full bg-nogal px-3 py-1.5 font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700 disabled:opacity-40" onClick={() => void submit()}>
                 Reintentar
               </button>
             </div>

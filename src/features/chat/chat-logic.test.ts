@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../../shared/api/chat'
 import { chatToken } from '../../../shared/api/chat'
-import { createChatToken, lastMessageId, loadChatToken, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply } from './chat-logic'
+import { createChatToken, lastMessageId, loadChatToken, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply, parsePaymentRequest } from './chat-logic'
+import { depositRequestText, paymentRequestText } from '../../content/payment'
 
 const msg = (id: number, body = 'x'): ChatMessage => ({ id, role: 'customer', body, createdAt: '2026-10-17T10:00:00Z' })
 
@@ -371,5 +372,28 @@ describe('opciones numeradas', () => {
     expect(resolveNumberReply(' 1. ', options)).toBe('Para mi casa')
     expect(resolveNumberReply('4', options)).toBe('4')
     expect(resolveNumberReply('quiero dos', options)).toBe('quiero dos')
+  })
+})
+
+describe('parsePaymentRequest', () => {
+  it('lee el pedido de pago por Yape/Plin, aunque venga después del aviso del pedido', () => {
+    const body = `Listo, tu pedido PED-000123 quedó registrado por S/ 341.00.\n\n${paymentRequestText('PED-000123', 341)}`
+    const pay = parsePaymentRequest(body)
+    expect(pay?.method).toBe('yape_plin')
+    expect(pay?.code).toBe('PED-000123')
+    expect(pay?.rows[0]).toEqual({ label: 'Monto', value: 'S/ 341.00' })
+    expect(pay?.rows.map((r) => r.label)).toEqual(['Monto', 'Número', 'Mensaje del pago'])
+    expect(pay?.note).toContain('el equipo verifica el pago')
+  })
+
+  it('lee el pedido de pago por depósito con sus cuentas', () => {
+    const pay = parsePaymentRequest(depositRequestText('PED-000124', 170)!)
+    expect(pay?.method).toBe('deposit')
+    expect(pay?.rows.at(-1)).toEqual({ label: 'Concepto o referencia', value: 'PED-000124' })
+  })
+
+  it('no toma otros mensajes', () => {
+    expect(parsePaymentRequest('¿Cómo quieres pagar?\n\n• Yape / Plin\n• Depósito')).toBeNull()
+    expect(parsePaymentRequest('Toca «Subir captura de pago» cuando quieras.')).toBeNull()
   })
 })

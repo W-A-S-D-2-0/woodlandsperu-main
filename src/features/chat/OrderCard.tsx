@@ -108,7 +108,7 @@ export function OrderCard({ rows, onSubmit, onEngrave }: { rows: ProductRow[]; o
       <button
         type="submit"
         disabled={!ready}
-        className="min-h-11 rounded-full bg-nogal px-5 text-sm font-semibold text-marfil transition-colors hover:bg-madera-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 rounded-full bg-nogal px-5 text-sm font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {!row ? 'Elige un modelo' : engrave ? 'Ir a personalizar mi tabla' : 'Continuar'}
       </button>
