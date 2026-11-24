@@ -1,5 +1,5 @@
 import type { CatalogProduct, CatalogResponse, CatalogVariant } from '../../shared/api/contracts'
-import { WEB_ORDER_MAX_UNITS } from '../../shared/api/public-schemas'
+import { isValidRuc, WEB_ORDER_MAX_UNITS } from '../../shared/api/public-schemas'
 import { lineTotal, resolveUnitPrice } from '../../src/features/catalog/pricing'
 import { CANCELLED_TEXT, GREETING_ASK } from '../../src/content/chat-greeting'
 import { detectPaymentChoice, paymentChoiceText, paymentConfigured } from '../../src/content/payment'
@@ -22,7 +22,7 @@ import { chosenPosition, engravingPreviewText, looksLikeEngravingDoubt, position
 /** Cierra cada pregunta del flujo: así se reconoce, en el historial, que el flujo sigue en marcha. */
 const FOOTER = '(Pedido paso a paso · escribe «cancelar» para salir)'
 
-type Step = 'done' | 'data' | 'name' | 'email' | 'phone' | 'address' | 'company' | 'product' | 'qty' | 'engrave' | 'preview' | 'confirm' | 'big'
+type Step = 'done' | 'data' | 'name' | 'email' | 'phone' | 'address' | 'company' | 'ruc' | 'product' | 'qty' | 'engrave' | 'preview' | 'confirm' | 'big'
 
 const TAGS: Record<Exclude<Step, 'big' | 'done'>, string> = {
   preview: '«continuar»',
@@ -32,6 +32,7 @@ const TAGS: Record<Exclude<Step, 'big' | 'done'>, string> = {
   phone: 'tu celular',
   address: 'tu dirección',
   company: '¿Cómo se llama tu empresa',
+  ruc: 'el RUC de tu empresa',
   product: 'Responde con el número o el nombre',
   qty: '¿Cuántas unidades',
   engrave: '¿Quieres grabado',
@@ -87,6 +88,8 @@ interface Flow {
   moreDone: boolean
   type?: 'individual' | 'business'
   company?: string
+  /** RUC de la empresa (11 dígitos, validado): va en el cliente y en la factura. */
+  ruc?: string
   name?: string
   email?: string
   phone?: string
@@ -135,6 +138,7 @@ function nextStep(f: Flow): Step {
   if (f.preview && (!f.cur || f.cur.qty !== undefined)) return 'preview'
   // Primero se elige la tabla (modelo, cantidad, grabado); el nombre y el contacto se piden juntos al final.
   if (f.type === 'business' && !f.company) return 'company'
+  if (f.type === 'business' && !f.ruc) return 'ruc'
   if (!f.moreDone) {
     const c = f.cur
     if (!c?.variant) return 'product'
@@ -173,7 +177,7 @@ function summary(f: Flow): { text: string; allPriced: boolean; units: number } {
     const price = sum === null ? 'precio por confirmar' : money(sum)
     return `• ${l.qty} × ${entryLabel(l)} — ${price}${l.engraving ? ` (grabado: «${l.engraving}»${l.position ? ` · ${l.position}` : ''})` : ''}`
   })
-  const who = [f.name, f.company ? `(${f.company})` : null, f.email, f.phone].filter(Boolean).join(' · ')
+  const who = [f.name, f.company ? `(${f.company}${f.ruc ? ` · RUC ${f.ruc}` : ''})` : null, f.email, f.phone].filter(Boolean).join(' · ')
   const tail = f.logo
     ? 'Como lleva el logo de tu empresa, lo registro y el equipo coordina el logo contigo y confirma el precio final.'
     : allPriced
@@ -204,6 +208,11 @@ function question(step: Step, f: Flow, catalog: CatalogResponse): string {
       return engravingPreviewText(f.preview!.text, f.preview!.model)
     case 'company':
       return `${TAGS.company}?`
+    case 'ruc':
+      return `Para la factura necesito ${TAGS.ruc}.
+
+Son 11 dígitos.
+Ejemplo: 20601234565`
     case 'data':
       return dataRequest(f)
     case 'name':
@@ -282,6 +291,13 @@ function apply(step: Step, raw: string, f: Flow, catalog: CatalogResponse): stri
       if (text.length < 2) return 'Escribe el nombre de tu empresa.'
       f.company = text.slice(0, 200)
       return null
+    case 'ruc': {
+      const ruc = text.replace(/[\s.-]/g, '').match(/\d{11}/)?.[0]
+      if (!ruc) return 'El RUC tiene 11 dígitos. ¿Me lo escribes de nuevo?'
+      if (!isValidRuc(ruc)) return 'Ese RUC no parece válido. Revísalo y escríbelo de nuevo, por favor.'
+      f.ruc = ruc
+      return null
+    }
     case 'data': {
       // Una duda del grabado («no me gusta cómo quedaría») no son datos de contacto: la atiende Teca con imágenes.
       if (f.lines.some((l) => l.engraving) && looksLikeEngravingDoubt(text)) return 'Antes de seguir con tu pedido, vamos con tu duda del grabado.'
@@ -503,7 +519,7 @@ export function guidedFlowReply(history: readonly HistoryMessage[], catalog: Cat
   if (step === 'big') {
     const big = flow.big!
     const lines = [...flow.lines.map((l) => `${l.qty} × ${entryLabel(l)}`), big.qty > 0 ? `${big.qty} × ${big.label}` : big.label].join('; ')
-    const who = [flow.name, flow.company, flow.email, flow.phone, flow.address].filter(Boolean).join(' · ')
+    const who = [flow.name, flow.company, flow.ruc ? `RUC ${flow.ruc}` : null, flow.email, flow.phone, flow.address].filter(Boolean).join(' · ')
     return {
       text: big.qty > 0 ? `Los pedidos de más de ${WEB_ORDER_MAX_UNITS} unidades los cotiza directamente el equipo. Ya tengo tu nombre y contacto.` : 'Las piezas a medida las prepara directamente el equipo. Ya tengo tu nombre y contacto.',
       call: { name: 'flag_for_team', args: { reason: `${big.qty > 0 ? 'Pedido grande' : 'Pieza a medida'} por chat: ${lines}. Contacto: ${who}.` } },
@@ -515,6 +531,7 @@ export function guidedFlowReply(history: readonly HistoryMessage[], catalog: Cat
       customerType: flow.type,
       fullName: flow.name,
       companyName: flow.company,
+      ruc: flow.ruc,
       email: flow.email,
       phone: flow.phone,
       shippingAddress: flow.address,

@@ -144,12 +144,24 @@ describe('POST /api/quotes', () => {
         fullName: 'Luis',
         companyName: 'Acme SAC',
         documentType: 'RUC',
-        documentNumber: '20123456789',
+        documentNumber: '20123456786',
         phone: '987654321',
       },
       items: [{ description: 'Tabla 120x60 grabada', quantity: 3, customization: 'Logo' }],
     })
     expect(parsed.success).toBe(true)
+  })
+
+  it('una empresa necesita un RUC válido', () => {
+    const base = { requestId: REQUEST_ID, items: [{ description: 'Tabla', quantity: 1 }] }
+    const company = { type: 'business', fullName: 'Luis', companyName: 'Acme SAC', phone: '987654321' }
+    const issue = (customer: object) => {
+      const parsed = quoteRequestSchema.safeParse({ ...base, customer })
+      return parsed.success ? null : parsed.error.issues[0]?.message
+    }
+    expect(issue(company)).toBe('Indica el RUC de la empresa.')
+    expect(issue({ ...company, documentType: 'RUC', documentNumber: '20123456789' })).toMatch(/RUC no es válido/)
+    expect(issue({ ...company, documentType: 'DNI', documentNumber: '12345678' })).toBe('Indica el RUC de la empresa.')
   })
 
   it('traduce los errores de negocio de la base a 422', async () => {

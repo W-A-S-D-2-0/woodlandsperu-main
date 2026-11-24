@@ -282,20 +282,27 @@ describe('pedido paso a paso sin IA', () => {
   })
 
   it('un pedido con logo siempre queda como cotización para que el equipo coordine el archivo', async () => {
-    const { out } = await chat('Quiero cotizar 20 tablas con el logo de mi empresa (archivo logo.png)', 'Acme SAC', '1', 'no', 'Luis Rojas, 987654321, luis@acme.pe, Av. Industrial 99, Lima', 'sí')
+    const { out } = await chat('Quiero cotizar 20 tablas con el logo de mi empresa (archivo logo.png)', 'Acme SAC', '20601234565', '1', 'no', 'Luis Rojas, 987654321, luis@acme.pe, Av. Industrial 99, Lima', 'sí')
     expect(out.call?.name).toBe('create_quote_request')
     expect(JSON.stringify(out.call?.args)).toContain('logo.png')
-    expect(out.call?.args).toMatchObject({ customerType: 'business', companyName: 'Acme SAC', fullName: 'Luis Rojas', items: [{ quantity: 20 }] })
+    expect(out.call?.args).toMatchObject({ customerType: 'business', companyName: 'Acme SAC', ruc: '20601234565', fullName: 'Luis Rojas', items: [{ quantity: 20 }] })
   })
 
-  it('una empresa se reconoce desde el primer mensaje y solo se le pide el nombre de su empresa', async () => {
+  it('una empresa se reconoce desde el primer mensaje y se le piden el nombre y el RUC de su empresa', async () => {
     const { out } = await chat('Pedido para mi empresa')
     expect(out.text).toMatch(/Cómo se llama tu empresa/)
-    expect((await chat('Pedido para mi empresa', 'Acme SAC')).out.text).toMatch(/Responde con el número/)
+    expect((await chat('Pedido para mi empresa', 'Acme SAC')).out.text).toMatch(/RUC de tu empresa/)
+    expect((await chat('Pedido para mi empresa', 'Acme SAC', '20601234565')).out.text).toMatch(/Responde con el número/)
+  })
+
+  it('un RUC incompleto o con un dígito mal se vuelve a pedir', async () => {
+    expect((await chat('Pedido para mi empresa', 'Acme SAC', '2060123')).out.text).toMatch(/11 dígitos/)
+    expect((await chat('Pedido para mi empresa', 'Acme SAC', '20601234566')).out.text).toMatch(/no parece válido/)
+    expect((await chat('Pedido para mi empresa', 'Acme SAC', 'RUC 20 6012 34565')).out.text).toMatch(/Responde con el número/)
   })
 
   it('el nombre de una medida corta («L») no se confunde con letras de otras palabras', async () => {
-    const { out } = await chat('Quiero cotizar 20 tablas con el logo de mi empresa', 'Acme SAC')
+    const { out } = await chat('Quiero cotizar 20 tablas con el logo de mi empresa', 'Acme SAC', '20601234565')
     expect(out.text).toMatch(/Responde con el número/)
   })
 

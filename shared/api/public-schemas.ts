@@ -26,6 +26,18 @@ const emailSchema = z
   .max(254)
   .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, 'Correo no válido.')
 
+/**
+ * RUC peruano: 11 dígitos, empieza en 10, 15, 16, 17 o 20 y cierra con su dígito verificador (módulo 11 de SUNAT).
+ * Así un dígito mal tipeado se detecta antes de guardarlo.
+ */
+export function isValidRuc(value: string): boolean {
+  if (!/^(10|15|16|17|20)\d{9}$/.test(value)) return false
+  const weights = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]
+  const sum = weights.reduce((acc, w, i) => acc + w * Number(value[i]), 0)
+  const check = (11 - (sum % 11)) % 10
+  return check === Number(value[10])
+}
+
 export const customerSchema = z
   .object({
     type: z.enum(['individual', 'business']),
@@ -51,6 +63,15 @@ export const customerSchema = z
   })
   .refine((c) => (c.documentType === undefined) === (c.documentNumber === undefined), {
     message: 'Indica el tipo y el número de documento juntos.',
+    path: ['documentNumber'],
+  })
+  // Una empresa compra siempre con su RUC (para la factura).
+  .refine((c) => c.type !== 'business' || c.documentType === 'RUC', {
+    message: 'Indica el RUC de la empresa.',
+    path: ['documentNumber'],
+  })
+  .refine((c) => c.documentType !== 'RUC' || c.documentNumber === undefined || isValidRuc(c.documentNumber), {
+    message: 'El RUC no es válido: son 11 dígitos y empieza en 10 o 20.',
     path: ['documentNumber'],
   })
 
