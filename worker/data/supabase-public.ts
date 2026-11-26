@@ -113,6 +113,7 @@ export function toQuoteRpcPayload(request: QuoteRequestInput, channel: 'web' | '
       phone: customer.phone ?? null,
     },
     message: request.message ?? null,
+    with_igv: customer.type === 'business' || request.withIgv === true,
     items: request.items.map((item) => ({
       variant_id: item.variantId ?? null,
       description: item.description ?? null,
@@ -148,6 +149,7 @@ export function toOrderRpcPayload(request: QuoteRequestInput, channel: 'web_chat
       customization: item.customization ?? null,
     })),
     shipping_address: request.shippingAddress ?? null,
+    with_igv: customer.type === 'business' || request.withIgv === true,
     internal_notes: request.message ? `${CHAT_ORDER_NOTE} Cliente: ${request.message}` : CHAT_ORDER_NOTE,
     customer_confirmed: true,
     confirm,

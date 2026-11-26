@@ -164,6 +164,15 @@ function entryLabel({ product, variant }: Entry): string {
   return `${product.name} · ${variant.name}${extra}`
 }
 
+/** IGV del Perú (18 %). Una empresa compra siempre con IGV: el mismo cálculo que hace la base de datos. */
+const IGV_RATE = 0.18
+
+function totalText(total: number, withIgv: boolean): string {
+  if (!withIgv) return `Total a pagar: ${money(total)}`
+  const igv = Math.round(total * IGV_RATE * 100) / 100
+  return `Subtotal: ${money(total)}\nIGV (18 %): ${money(igv)}\nTotal a pagar: ${money(total + igv)}`
+}
+
 function summary(f: Flow): { text: string; allPriced: boolean; units: number } {
   let total = 0
   let allPriced = true
@@ -181,7 +190,7 @@ function summary(f: Flow): { text: string; allPriced: boolean; units: number } {
   const tail = f.logo
     ? 'Como lleva el logo de tu empresa, lo registro y el equipo coordina el logo contigo y confirma el precio final.'
     : allPriced
-    ? `Total a pagar: ${money(total)}`
+    ? totalText(total, f.type === 'business')
     : 'Hay productos sin precio publicado: lo registro y el equipo confirma el precio final.'
   return { text: `Este es tu pedido:\n\n${lines.join('\n')}\n\n${tail}\n\nA nombre de: ${who}\nEntrega en: ${f.address}`, allPriced, units }
 }

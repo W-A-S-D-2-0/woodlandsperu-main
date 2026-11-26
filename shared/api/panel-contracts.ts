@@ -135,6 +135,9 @@ export interface QuoteDetail extends Omit<QuoteListItem, 'pendingPrices'> {
   customerMessage: string | null
   subtotal: number
   discountTotal: number
+  /** 0 o 0.18. */
+  igvRate: number
+  igvTotal: number
   currency: 'PEN'
   validUntil: string | null
   deliveryEstimateNote: string | null
@@ -177,6 +180,9 @@ export interface OrderDetail extends OrderListItem {
   subtotal: number
   discountTotal: number
   shippingTotal: number
+  /** 0 o 0.18. */
+  igvRate: number
+  igvTotal: number
   currency: 'PEN'
   customerConfirmedAt: string | null
   deliveryEstimateNote: string | null

@@ -299,6 +299,13 @@ describe('venta directa', () => {
     expect(payload.customer).toMatchObject({ full_name: 'Ana Pérez', phone: '987654321' })
     expect(payload.items[0]).toMatchObject({ variant_id: ID, quantity: 2, unit_price: null })
   })
+
+  it('el IGV va si se marca, y siempre en la venta a una empresa', () => {
+    expect(toDirectOrderPayload(directOrderBody.parse(sale)).with_igv).toBe(false)
+    expect(toDirectOrderPayload(directOrderBody.parse({ ...sale, withIgv: true })).with_igv).toBe(true)
+    const business = { ...sale, customer: { ...sale.customer, type: 'business', companyName: 'Acme SAC', documentType: 'RUC', documentNumber: '20601234565' } }
+    expect(toDirectOrderPayload(directOrderBody.parse(business)).with_igv).toBe(true)
+  })
 })
 
 describe('transformaciones de datos', () => {

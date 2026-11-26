@@ -96,6 +96,8 @@ export const quoteRequestSchema = z.object({
   message: optionalText(2000),
   /** Dirección de entrega (pedidos del chat). */
   shippingAddress: optionalText(300),
+  /** Una persona que pide la compra con IGV. Una empresa lo lleva siempre. */
+  withIgv: z.boolean().optional(),
   items: z.array(quoteItemSchema).min(1, 'Agrega al menos un producto.').max(50),
 })
 

@@ -295,6 +295,13 @@ describe('pedido paso a paso sin IA', () => {
     expect((await chat('Pedido para mi empresa', 'Acme SAC', '20601234565')).out.text).toMatch(/Responde con el número/)
   })
 
+  it('el resumen de una empresa suma el IGV (18 %)', async () => {
+    const { out } = await chat('Pedido para mi empresa', 'Acme SAC', '20601234565', ...UP_TO_DATA.slice(1), WITH_NAME)
+    expect(out.text).toContain('Subtotal: S/ 100.00\nIGV (18 %): S/ 18.00\nTotal a pagar: S/ 118.00')
+    const person = await chat(...UP_TO_DATA, WITH_NAME)
+    expect(person.out.text).not.toContain('IGV')
+  })
+
   it('un RUC incompleto o con un dígito mal se vuelve a pedir', async () => {
     expect((await chat('Pedido para mi empresa', 'Acme SAC', '2060123')).out.text).toMatch(/11 dígitos/)
     expect((await chat('Pedido para mi empresa', 'Acme SAC', '20601234566')).out.text).toMatch(/no parece válido/)

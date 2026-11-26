@@ -169,6 +169,7 @@ export function toDirectOrderPayload(input: DirectOrderInput) {
       customization: i.customization || null,
     })),
     discount_total: input.discountTotal,
+    with_igv: input.withIgv || ('type' in c && c.type === 'business'),
     shipping_address: input.shippingAddress || null,
     internal_notes: input.internalNotes || null,
     delivery_estimate_note: input.deliveryEstimateNote || null,
@@ -200,7 +201,7 @@ const QUOTE_LIST_SELECT = `id, code, status, requires_review, review_reason, tot
   items:quote_items ( unit_price )`
 
 const QUOTE_DETAIL_SELECT = `id, code, status, requires_review, review_reason, total, created_at,
-  channel, customer_message, subtotal, discount_total, currency, valid_until, delivery_estimate_note, converted_order_id,
+  channel, customer_message, subtotal, discount_total, igv_rate, igv_total, currency, valid_until, delivery_estimate_note, converted_order_id,
   customer:customers ( ${CUSTOMER_REF} ),
   items:quote_items ( id, variant_id, description, quantity, unit_price, line_total, price_source, custom_dimensions, customization, sort_order )`
 
@@ -208,7 +209,7 @@ const ORDER_LIST_SELECT = `id, code, status, payment_status, total, created_at,
   customer:customers ( full_name, company_name )`
 
 const ORDER_DETAIL_SELECT = `id, code, status, payment_status, total, created_at,
-  channel, quote_id, subtotal, discount_total, shipping_total, currency, customer_confirmed_at,
+  channel, quote_id, subtotal, discount_total, shipping_total, igv_rate, igv_total, currency, customer_confirmed_at,
   delivery_estimate_note, shipping_address, internal_notes, cancel_reason,
   customer:customers ( ${CUSTOMER_REF} ),
   items:order_items ( id, variant_id, description, quantity, unit_price, line_total, fulfillment_type, custom_dimensions, customization, sort_order )`
