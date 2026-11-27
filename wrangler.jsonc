@@ -51,6 +51,12 @@
 			"name": "EDGE_RATE_LIMITER",
 			"namespace_id": "1003",
 			"simple": { "limit": 120, "period": 60 }
+		},
+		{
+			// Consultas a la IA (Gemini) por visitante: pasado el tope, ese turno responde el modo guiado (gratis) en vez de un error.
+			"name": "AI_RATE_LIMITER",
+			"namespace_id": "1004",
+			"simple": { "limit": 6, "period": 60 }
 		}
 	]
 }
