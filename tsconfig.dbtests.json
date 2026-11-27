@@ -6,5 +6,5 @@
     "module": "esnext",
     "moduleResolution": "bundler"
   },
-  "include": ["supabase/tests"]
+  "include": ["supabase/tests", "worker/scripts"]
 }
