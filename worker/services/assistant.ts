@@ -84,6 +84,46 @@ export function wantsHuman(text: string): boolean {
 export const FOLLOW_UP_NOTE =
   'Dejé tu consulta anotada para que el equipo de Woodland la revise. Si quieres que te contacten, déjame tu nombre y un correo o teléfono.'
 
+// --- Filtro de salida del modelo ---------------------------------------------
+
+/** Temas que el asistente no puede afirmar: no sabe de stock ni de rebajas. `50%` es el adelanto corporativo y `18%` el IGV. */
+const RISKY_WORDS = /descuent|promoci|rebaj|cup[oó]n|agotad|\bstock\b|en existencia|\b(?!(50|18)\s?%)\d{1,3}\s?%/i
+/** Un monto puede ser el precio, su IGV (18 %) o el precio con IGV, como en el resumen de un pedido de empresa. */
+const PRICE_FACTORS = [1, 0.18, 1.18]
+const PRICE = /S\/\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?soles\b/gi
+
+/** El modelo dice que dejó algo anotado para el equipo («dejo tu consulta anotada», «he dejado una nota»). */
+export const PROMISES_FOLLOW_UP = /\b(dejo|dej[eé]|he dejado|lo dejo|dejarl[oa]|dejar)\b[^.?!]{0,40}\b(anotad[oa]s?|una nota)\b/i
+
+/**
+ * Revisa el texto que escribió el modelo antes de mandarlo al cliente. Devuelve el motivo si dice algo que no puede
+ * respaldar (un precio que no sale del catálogo, descuentos, stock); null si está bien.
+ */
+export function unsafeReply(text: string, catalog: CatalogResponse): string | null {
+  const word = RISKY_WORDS.exec(text)?.[0]
+  if (word) return `mencionó «${word}»`
+  const prices = catalog.products
+    .flatMap((p) => p.variants.flatMap((v) => [v.price, ...v.priceTiers.map((t) => t.unitPrice)]))
+    .filter((v): v is number => v !== null && v > 0)
+    .flatMap((v) => PRICE_FACTORS.map((f) => v * f))
+  // ponytail: acepta precio × cantidad (1–100) de un solo producto, con o sin IGV; un total de varios productos se bloquea (pasa al aviso seguro).
+  const known = (amount: number) =>
+    prices.some((p) => {
+      const units = Math.round(amount / p)
+      // 0.02 de margen: el IGV se redondea a céntimos.
+      return units >= 1 && units <= WEB_ORDER_MAX_UNITS && Math.abs(units * p - amount) < 0.02
+    })
+  for (const [, withSign, withWord] of text.matchAll(PRICE)) {
+    const raw = (withSign ?? withWord)!
+    const amount = Number(raw.replace(/,/g, ''))
+    if (!known(amount)) return `precio S/ ${raw} fuera del catálogo`
+  }
+  return null
+}
+
+/** Lo que responde el asistente cuando el filtro bloquea el texto del modelo (se suma FOLLOW_UP_NOTE al anotarlo). */
+export const SAFE_REPLY = 'Prefiero no darte un dato equivocado: eso lo confirma el equipo de Woodland. Mientras tanto, te ayudo con los modelos, los precios del catálogo, el grabado o tu pedido.'
+
 // --- Prompt del modelo -------------------------------------------------------
 
 function catalogForPrompt(catalog: CatalogResponse): string {
@@ -159,11 +199,14 @@ ${paymentForPrompt()}
 
 REGLAS:
 - Nunca digas cuánto stock hay ni si algo está "agotado" o "disponible": no lo sabes. Habla de plazos estimados.
+- No afirmes nada sobre Woodland que no esté en LO QUE SABES, ni en positivo ni en negativo (por ejemplo, no digas que tiene o que no tiene tienda física, teléfono o envíos): di que el equipo lo confirma.
+- Cuidados y uso de la tabla (lavado, lavavajillas, microondas, aceites): di solo lo que está en LO QUE SABES; lo demás lo confirma el equipo.
+- Solo hablas de Woodland y sus tablas. Si preguntan otra cosa (deportes, política, programación, noticias), no la respondas: dilo con amabilidad y vuelve a las tablas.
 - Si no tienes un precio o plazo en la lista, di que el equipo lo confirma. No inventes precios, descuentos, certificaciones ni plazos.
 - Pedidos de más de ${WEB_ORDER_MAX_UNITS} unidades, tablas a medida, reclamos, facturas especiales o cualquier cosa que no puedas resolver con lo anterior: explica con honestidad qué sí sabes, di que lo dejas anotado para el equipo y llama a flag_for_team. Pide un correo o teléfono si aún no lo tienes, para que la empresa pueda contactar.
 - Si el cliente pide hablar con una persona: dile que atiendes tú y que puedes resolver precios, plazos, grabado y cotizaciones; si insiste o es un reclamo, anótalo con flag_for_team.
 - El grabado personaliza la tabla (nombre o frase, normalmente en una esquina). Si es una empresa con logo, el logo lo coordina el equipo después de la cotización: anótalo con flag_for_team.
-- No confirmas pedidos ni recibes pagos. Solo registras solicitudes de cotización, que el equipo revisa. Los ÚNICOS datos de pago que puedes dar son los de la sección PAGOS; nunca inventes otras cuentas, tarjetas, transferencias ni números.
+- Puedes hacer dos cosas: registrar una solicitud de cotización (create_quote_request) o crear un pedido que el cliente ya confirmó (create_order, ver PEDIDO). No recibes pagos ni dices que un pago llegó: eso lo verifica el equipo. Los ÚNICOS datos de pago que puedes dar son los de la sección PAGOS; nunca inventes otras cuentas, tarjetas, transferencias ni números.
 - PEDIDO (compra con precio conocido): si el cliente quiere comprar y todos los productos tienen precio en el catálogo (no dicen "precio por confirmar"), reúne nombre, un correo o teléfono, productos (id de la variante) y cantidades (máximo ${WEB_ORDER_MAX_UNITS} unidades en total), y dirección de entrega si la da. Resume el pedido con el total estimado (si es empresa, los precios se suman sin IGV y se agrega el IGV de 18 %: muestra subtotal, IGV y total) y pregunta "¿confirmas el pedido?". SOLO cuando responda con un sí claro, llama a create_order. El sistema lo confirma y reserva lo necesario; nunca digas cuánto stock hay. Si algún producto no tiene precio, es a medida o son más de ${WEB_ORDER_MAX_UNITS} unidades, usa create_quote_request en lugar de create_order.
 - Para registrar una cotización necesitas: nombre, un correo o teléfono, y qué productos (usa el id de la variante) y cuántas unidades. Pídelos de a poco y confirma antes de registrar. Luego llama a create_quote_request.
 - Escribe en texto plano: sin Markdown, sin asteriscos ni almohadillas (el chat no los interpreta). Para listar usa saltos de línea y guiones.
@@ -339,7 +382,9 @@ export async function runAssistant(ctx: AssistantContext): Promise<AssistantTurn
 
   if (call.name === 'flag_for_team') {
     const reason = typeof call.args.reason === 'string' && call.args.reason.trim() ? call.args.reason.trim().slice(0, 300) : 'El asistente dejó la consulta para revisión.'
-    return { reply: lead ? `${lead}\n\n${FOLLOW_UP_NOTE}` : FOLLOW_UP_NOTE, handoffReason: reason }
+    // Si el modelo ya dijo que lo anotaba, no se repite el aviso.
+    const reply = !lead ? FOLLOW_UP_NOTE : PROMISES_FOLLOW_UP.test(lead) ? lead : `${lead}\n\n${FOLLOW_UP_NOTE}`
+    return { reply, handoffReason: reason }
   }
 
   if (call.name === 'create_order') {
@@ -468,8 +513,16 @@ function deliveryText(): string {
 /** Sin tildes y en minúsculas, para que «catálogo», «muéstrame» o «CUÁNTO» se reconozcan igual. */
 const normalizeText = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
+/** Tabla a medida o con diseño propio (texto ya normalizado). */
+const CUSTOM_DESIGN = /\ba medida\b|\bdisen\w*|\bmi propia tabla\b|\b(forma|medida|tamano) (especial|personalizad\w*|distint\w*)\b/
+
+/** Sale de assistantKnowledge.engraving[3] y customers[0]; el equipo confirma el resto. */
+const CUSTOM_DESIGN_TEXT = '¡Qué buena idea! Los diseños especiales o a medida primero se hacen como muestra, y el equipo de Woodland te confirma medidas, precio y plazo.'
+
 /** Respuesta fija (precios, productos, plazos) a partir de un texto ya normalizado; null si no es una consulta de esas. */
 function infoReply(text: string, catalog: CatalogResponse): string | null {
+  // «Quiero diseñar mi propia tabla» no es pedir la lista de modelos: lo atiende la IA o CUSTOM_DESIGN_TEXT.
+  if (CUSTOM_DESIGN.test(text)) return null
   if (/\b(precios?|cuanto|cuesta|costo|costos|valor|tarifas?)\b/.test(text) && !/grab/.test(text)) return pricesText(catalog)
   if (/cotiz|comprar|pedir|pedido/.test(text)) return null
   if (/\b(productos?|catalogo|modelos?|tablas?|medidas?|tamanos?|articulos?|opciones|que (venden|tienen|ofrecen|hacen))\b/.test(text)) return productsText(catalog)
@@ -600,6 +653,7 @@ export function createGuidedModel(catalog: CatalogResponse): AssistantModel {
       if (talk) return { text: talk }
       const allies = alliesReply(history.findLast((m) => m.role === 'customer')?.body ?? '')
       if (allies) return { text: allies }
+      if (CUSTOM_DESIGN.test(last)) return { text: CUSTOM_DESIGN_TEXT, call: { name: 'flag_for_team', args: { reason: 'Quiere una tabla a medida o con diseño propio.' } } }
       const info = infoReply(last, catalog)
       if (info) return { text: info }
       if (/cotiz|comprar|compra|pedido|pedir|ordenar|encargar|necesito|quiero (una|unas|\d)/.test(last)) {
