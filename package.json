@@ -19,7 +19,8 @@
     "cf-typegen": "wrangler types",
     "deploy": "npm run build && wrangler deploy",
     "deploy:api": "wrangler deploy --config wrangler.api.jsonc",
-    "demo": "node scripts/demo/grabar-demo.mjs"
+    "demo": "node scripts/demo/grabar-demo.mjs",
+    "probar-teca": "jiti worker/scripts/probar-teca.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
