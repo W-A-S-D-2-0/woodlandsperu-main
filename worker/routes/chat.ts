@@ -56,7 +56,7 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
         try {
           const turn = await handleCustomerMessage(
             { env: c.env, chat, publicData: pub, modelFor },
-            { channel: 'web_chat', ref: await hashToken(body.data.token), text: body.data.message, greeted: body.data.greeted, warnings: body.data.warnings },
+            { channel: 'web_chat', ref: await hashToken(body.data.token), text: body.data.message, limitKey: clientKey(c), greeted: body.data.greeted, warnings: body.data.warnings },
           )
           return c.json<ChatResponse>({ status: turn.status, messages: turn.messages, ...(turn.transient ? { transient: turn.transient } : {}) })
         } catch (err) {
