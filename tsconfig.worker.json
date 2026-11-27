@@ -6,5 +6,7 @@
     "module": "esnext",
     "moduleResolution": "bundler"
   },
-  "include": ["worker", "shared"]
+  "include": ["worker", "shared"],
+  // Scripts de Node que usan código del Worker: se revisan en tsconfig.dbtests.json (tiene los tipos de Node).
+  "exclude": ["worker/scripts"]
 }
