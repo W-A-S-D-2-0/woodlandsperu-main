@@ -5,6 +5,7 @@ interface __BaseEnv_Env {
 	PUBLIC_RATE_LIMITER: RateLimit;
 	CHAT_RATE_LIMITER: RateLimit;
 	EDGE_RATE_LIMITER: RateLimit;
+	AI_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	APP_ENV: string;
 	SUPABASE_URL: string;
