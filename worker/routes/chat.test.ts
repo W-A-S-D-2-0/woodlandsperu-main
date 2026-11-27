@@ -11,8 +11,8 @@ import type { PublicData } from '../data/public-data'
 import { hashToken } from './chat'
 import { createGeminiModel, parseGeminiResponse, toGeminiContents } from '../integrations/gemini'
 import { parseWebhook, verifySignature } from '../integrations/whatsapp'
-import { createAssistantModel } from '../services/chat'
-import { buildSystemPrompt, createGuidedModel, paymentChoiceReply, quickInfoReply, parseOrderCall, parseQuoteCall, wantsHuman, type AssistantModel, type ModelOutput } from '../services/assistant'
+import { AI_MAX_CUSTOMER_MESSAGES, createAssistantModel } from '../services/chat'
+import { buildSystemPrompt, createGuidedModel, paymentChoiceReply, quickInfoReply, parseOrderCall, parseQuoteCall, PROMISES_FOLLOW_UP, unsafeReply, wantsHuman, type AssistantModel, type ModelOutput } from '../services/assistant'
 
 const VARIANT = '3f2b8c1e-5d4a-4e7b-9a10-2c6d8e9f0a1b'
 const TOKEN = 'a'.repeat(32)
@@ -257,6 +257,58 @@ describe('Gemini', () => {
     })
     expect(parseGeminiResponse({ candidates: [{ content: { parts: [{ functionCall: { name: 'borrar_todo', args: {} } }] } }] }).call).toBeUndefined()
     expect(parseGeminiResponse({})).toEqual({ text: '' })
+  })
+
+  it('el filtro de salida bloquea precios fuera del catálogo, descuentos y stock', () => {
+    // Precio del catálogo (100), escala (90) y múltiplos de un producto pasan.
+    expect(unsafeReply('La XL cuesta S/ 100.00 y desde 10 u. S/ 90.00. Dos te salen S/ 200.00.', catalog)).toBeNull()
+    expect(unsafeReply('En pedidos corporativos se pide 50% de adelanto.', catalog)).toBeNull()
+    // Resumen de empresa: 3 × S/ 100 + IGV (18 %).
+    expect(unsafeReply('Subtotal: S/ 300.00\nIGV (18 %): S/ 54.00\nTotal a pagar: S/ 354.00', catalog)).toBeNull()
+    expect(unsafeReply('La XL cuesta S/ 85.', catalog)).toMatch(/S\/ 85/)
+    expect(unsafeReply('Te doy un 20% menos.', catalog)).toMatch(/20%/)
+    expect(unsafeReply('Tenemos un descuento especial.', catalog)).toMatch(/descuent/i)
+    expect(unsafeReply('Ese modelo está agotado.', catalog)).toMatch(/agotad/i)
+    expect(unsafeReply('Hay stock suficiente.', catalog)).toMatch(/stock/i)
+    expect(unsafeReply('Parte desde 100 soles.', catalog)).toBeNull()
+    expect(unsafeReply('Te la dejo en 1 soles.', catalog)).toMatch(/1 fuera/)
+  })
+
+  it('pasados los topes de IA responde el modo guiado sin llamar a Gemini', async () => {
+    const gemini = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Respuesta de Gemini' }] } }] }), { status: 200 }))
+    vi.stubGlobal('fetch', gemini)
+    try {
+      const ask = { role: 'customer' as const, body: '¿La madera se raja si la dejo al sol en la terraza?' }
+      const allow = { limit: async () => ({ success: true }) }
+      const deny = { limit: async () => ({ success: false }) }
+      const env = (limiter: object) => ({ GEMINI_API_KEY: 'k', AI_RATE_LIMITER: limiter }) as unknown as Env
+
+      expect((await createAssistantModel(env(allow), catalog, 'ip-1').generate({ system: 's', history: [ask] })).text).toBe('Respuesta de Gemini')
+      expect(gemini).toHaveBeenCalledTimes(1)
+
+      // Mismo visitante pasado el tope por minuto.
+      expect((await createAssistantModel(env(deny), catalog, 'ip-1').generate({ system: 's', history: [ask] })).text).not.toBe('Respuesta de Gemini')
+      // Conversación larga (spam), aunque el tope por minuto lo permita.
+      const long = Array.from({ length: AI_MAX_CUSTOMER_MESSAGES + 1 }, () => ask)
+      expect((await createAssistantModel(env(allow), catalog, 'ip-1').generate({ system: 's', history: long })).text).not.toBe('Respuesta de Gemini')
+      expect(gemini).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('una tabla a medida o con diseño propio se anota para el equipo, no muestra la lista de modelos', async () => {
+    const out = await createGuidedModel(catalog).generate({ system: '', history: [{ role: 'customer', body: 'Quiero diseñar mi propia tabla' }] })
+    expect(out.text).toMatch(/a medida/)
+    expect(out.call?.name).toBe('flag_for_team')
+    expect(quickInfoReply('tablas a medida', catalog)).toBeNull()
+  })
+
+  it('reconoce cuando el modelo dice que dejó algo anotado', () => {
+    expect(PROMISES_FOLLOW_UP.test('Con gusto dejo tu propuesta anotada para el equipo.')).toBe(true)
+    expect(PROMISES_FOLLOW_UP.test('Ya he dejado una nota para que te contacten.')).toBe(true)
+    expect(PROMISES_FOLLOW_UP.test('Permíteme dejarlo anotado para el equipo.')).toBe(true)
+    expect(PROMISES_FOLLOW_UP.test('Anotado: 2 Moshaco Large.')).toBe(false)
   })
 })
 
