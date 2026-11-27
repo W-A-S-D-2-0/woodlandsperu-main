@@ -7,16 +7,22 @@ import type { PublicData } from '../data/public-data'
 import { abuseReply, isAbusive } from './abuse'
 import { customerName } from './engraving-help'
 import { nameFromGreeting } from './guided-flow'
-import { alliesReply, engravingFirst, greetingNameReply, guidedFlowFirst, createGuidedModel, historyHasOrder, paymentChoiceReply, quickInfoReply, runAssistant, smallTalkReply, wantsHuman, type AssistantModel } from './assistant'
+import { alliesReply, engravingFirst, greetingNameReply, guidedFlowFirst, createGuidedModel, historyHasOrder, paymentChoiceReply, quickInfoReply, PROMISES_FOLLOW_UP, runAssistant, SAFE_REPLY, smallTalkReply, unsafeReply, wantsHuman, type AssistantModel } from './assistant'
 
 /** Cuántos mensajes previos ve el asistente: lo bastante para recordar nombre, productos y grabado de toda la charla. */
 const HISTORY_LIMIT = 40
+/**
+ * Conversación larga de cualquier cosa (spam): pasado este número de mensajes del cliente ya no se consulta a la IA y
+ * responde el modo guiado, que es gratis. Un pedido normal no llega (además, pedir y pagar no usan la IA).
+ * ponytail: cuenta dentro de los últimos HISTORY_LIMIT mensajes; un spam muy largo podría volver a la IA.
+ */
+export const AI_MAX_CUSTOMER_MESSAGES = 20
 
-/** Crea el modelo del turno. Sin clave de IA se usa el modo guiado. */
-export type AssistantModelFactory = (env: Env, catalog: CatalogResponse) => AssistantModel
+/** Crea el modelo del turno. Sin clave de IA se usa el modo guiado. `limitKey`: quién escribe, para el tope de IA por visitante. */
+export type AssistantModelFactory = (env: Env, catalog: CatalogResponse, limitKey?: string) => AssistantModel
 
-/** Gemini si hay clave; si falla (red, cuota), ese turno se responde en modo guiado. */
-export const createAssistantModel: AssistantModelFactory = (env, catalog) => {
+/** Gemini si hay clave; si falla (red, cuota) o se pasó un tope de IA, ese turno se responde en modo guiado. */
+export const createAssistantModel: AssistantModelFactory = (env, catalog, limitKey) => {
   const guided = createGuidedModel(catalog)
   const apiKey = env.GEMINI_API_KEY?.trim()
   if (!apiKey) return guided
@@ -44,8 +50,23 @@ export const createAssistantModel: AssistantModelFactory = (env, catalog) => {
       // Consultas simples (precios, productos, plazos): respuesta inmediata, sin esperar a la IA.
       const quick = quickInfoReply(input.history.findLast((m) => m.role === 'customer')?.body ?? '', catalog)
       if (quick) return { text: quick }
+      // Topes de IA, por conversación y por visitante (AI_RATE_LIMITER): pasados, responde el modo guiado en vez de cortar el chat.
+      if (input.history.filter((m) => m.role === 'customer').length > AI_MAX_CUSTOMER_MESSAGES) return guided.generate(input)
+      const limiter = env.AI_RATE_LIMITER as RateLimit | undefined
+      if (limiter && limitKey && !(await limiter.limit({ key: limitKey })).success) return guided.generate(input)
       try {
-        return await gemini.generate(input)
+        const output = await gemini.generate(input)
+        // En pedidos y cotizaciones el texto del modelo no llega al cliente (la respuesta la arma el código).
+        if (output.call?.name === 'create_order' || output.call?.name === 'create_quote_request') return output
+        const issue = unsafeReply(output.text, catalog)
+        // Dijo «lo dejo anotado» sin anotarlo: se anota de verdad, si no el equipo nunca lo ve.
+        if (!issue && !output.call && PROMISES_FOLLOW_UP.test(output.text)) {
+          const asked = input.history.findLast((m) => m.role === 'customer')?.body.slice(0, 200) ?? ''
+          return { ...output, call: { name: 'flag_for_team', args: { reason: `Teca dijo que lo dejaba anotado: «${asked}»` } } }
+        }
+        if (!issue) return output
+        console.warn(`[assistant] filtro: ${issue}`)
+        return { text: SAFE_REPLY, call: { name: 'flag_for_team', args: { reason: `Teca iba a responder algo sin respaldo (${issue}). Revisar la consulta.` } } }
       } catch (err) {
         console.error(`[assistant] ${(err as Error).message}; se usa el modo guiado`)
         return guided.generate(input)
@@ -70,6 +91,8 @@ export interface CustomerMessage {
   externalId?: string
   /** El chat web ya mostró el saludo de Teca (que pide el nombre). */
   greeted?: boolean
+  /** Quién escribe, para el tope de IA por visitante (la IP en la web). Sin él se usa `ref`. */
+  limitKey?: string
   /** Mensajes agresivos seguidos que el cliente ya mandó (lo lleva el chat web; WhatsApp no lo envía). */
   warnings?: number
 }
@@ -148,7 +171,7 @@ export async function handleCustomerMessage(services: ChatServices, message: Cus
     ])
     contactName = nameFromGreeting(history) ?? customerName(history)
     const turn = await runAssistant({
-      model: services.modelFor(services.env, catalog),
+      model: services.modelFor(services.env, catalog, message.limitKey ?? message.ref),
       catalog,
       history,
       hasQuote: info?.quoteId != null,
