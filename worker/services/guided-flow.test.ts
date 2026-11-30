@@ -111,6 +111,14 @@ describe('pedido paso a paso sin IA', () => {
     expect(both.out.text).not.toMatch(/necesito estos datos/)
   })
 
+  it('tras «agregar otra tabla», la tabla elegida en el catálogo se suma y los datos se reutilizan', async () => {
+    const { out } = await chat(...UP_TO_DATA, WITH_NAME, 'Agregar otra tabla', 'Quiero 2 unidades de Super Grill XL. Sin grabado.')
+    expect(out.text).toContain('1 × Super Grill · XL')
+    expect(out.text).toContain('2 × Super Grill · XL')
+    expect(out.text).toContain('A nombre de: Ana Pérez')
+    expect(out.text).not.toMatch(/necesito estos datos/)
+  })
+
   it('si faltan datos en ese mensaje, pide solo lo que falta', async () => {
     expect((await chat(...UP_TO_DATA, 'Ana Pérez, 987654321, ana@example.com')).out.text).toMatch(/Me falta tu dirección/)
     expect((await chat(...UP_TO_DATA, 'Ana Pérez, 987654321, Jr. Lima 123, Tarapoto')).out.text).toMatch(/Me falta tu correo/)
@@ -135,6 +143,15 @@ describe('pedido paso a paso sin IA', () => {
       phone: '987654321',
       address: 'Calle Los Pinos 25 Mz B, San Martín',
     })
+  })
+
+  it('el formulario del chat (un dato por línea) no mezcla el nombre con la dirección', async () => {
+    const form = ['Nombre: Brigitte Giraud', 'Celular: 948467431', 'Correo: brigitte@correo.com', 'Dirección: Av. General Córdova 431, Miraflores, Lima'].join(String.fromCharCode(10))
+    expect(parseCustomerData(form)).toEqual({ name: 'Brigitte Giraud', phone: '948467431', email: 'brigitte@correo.com', address: 'Av. General Córdova 431, Miraflores, Lima' })
+    const { out } = await chat(...UP_TO_DATA, form)
+    expect(out.text).toContain('A nombre de: Brigitte Giraud')
+    expect(out.text).toContain('Entrega en: Av. General Córdova 431, Miraflores, Lima')
+    expect(out.text).not.toMatch(/necesito estos datos/)
   })
 
   it('sin nombre en el mensaje, la primera parte de la dirección no se confunde con un nombre', () => {

@@ -14,13 +14,21 @@ export const MY_ORDERS_MAX_TOKENS = 20
 /** Carrito: los tokens de las conversaciones del chat en las que este navegador hizo un pedido. */
 export const myOrdersBody = z.object({ tokens: z.array(chatToken).min(1).max(MY_ORDERS_MAX_TOKENS) })
 
-/** Un pedido en el carrito: solo lo que el cliente necesita ver (total y estados). */
+/** Un producto del pedido en el carrito. `lineTotal` falta si el pedido se encontró por código (esa consulta no da importes). */
+export interface MyOrderItem {
+  description: string
+  quantity: number
+  lineTotal?: number
+}
+
+/** Un pedido en el carrito: lo que el cliente necesita ver (productos, total y estados). */
 export interface MyOrder {
   code: string
   status: string
   paymentStatus: string
   total: number
   createdAt: string
+  items: MyOrderItem[]
 }
 
 export interface MyOrdersResponse {

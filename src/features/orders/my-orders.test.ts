@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchMyOrders, isOrderCreatedMessage, loadOrderLookups, loadOrderTokens, mergeOrders, paymentText, rememberOrderLookup, rememberOrderToken, statusText } from './my-orders'
+import { fetchMyOrders, groupOrders, isOrderCreatedMessage, modelOf, loadOrderLookups, loadOrderTokens, mergeOrders, paymentText, rememberOrderLookup, rememberOrderToken, statusText } from './my-orders'
 
 /** Almacenamiento falso del navegador. */
 const fakeStore = () => {
@@ -8,7 +8,7 @@ const fakeStore = () => {
 }
 const TOKEN_A = 'a'.repeat(32)
 const TOKEN_B = 'b'.repeat(32)
-const order = (code: string, createdAt: string, extra = {}) => ({ code, status: 'confirmed', paymentStatus: 'unpaid', total: 100, createdAt, ...extra })
+const order = (code: string, createdAt: string, extra = {}) => ({ code, status: 'confirmed', paymentStatus: 'unpaid', total: 100, createdAt, items: [], ...extra })
 
 describe('carrito: lo que recuerda el navegador', () => {
   it('guarda la conversación del pedido sin repetirla, la más reciente primero', () => {
@@ -70,5 +70,23 @@ describe('carrito: pedidos', () => {
     expect(statusText('in_production')).toBe('En producción')
     expect(paymentText('pending')).toBe('Pago por verificar')
     expect(paymentText('unpaid')).toBe('Falta pagar')
+  })
+})
+
+describe('carrito: pedidos con sus productos', () => {
+  it('agrupa en hoy, esta semana y anteriores (hora local)', () => {
+    const now = new Date(2026, 10, 30, 18, 0)
+    const at = (d: number, h = 10) => new Date(2026, 10, d, h).toISOString()
+    const groups = groupOrders([order('A', at(30, 9)), order('B', at(28)), order('C', at(24, 1)), order('D', at(23, 23))], now)
+    expect(groups.map((g) => [g.label, g.orders.map((o) => o.code)])).toEqual([
+      ['Hoy', ['A']],
+      ['Esta semana', ['B', 'C']],
+      ['Anteriores', ['D']],
+    ])
+  })
+
+  it('saca el modelo de la descripción para buscar su foto', () => {
+    expect(modelOf('Super Grill · XL · 40 × 30 cm')).toBe('Super Grill')
+    expect(modelOf('Ñañito')).toBe('Ñañito')
   })
 })

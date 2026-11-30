@@ -1,8 +1,52 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../../shared/api/chat'
 import { chatToken } from '../../../shared/api/chat'
-import { createChatToken, lastMessageId, loadChatToken, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply, parsePaymentRequest } from './chat-logic'
-import { depositRequestText, paymentRequestText } from '../../content/payment'
+import { createChatToken, isResumable, lastMessageId, loadChatToken, loadResumable, rememberResumable, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply, parsePaymentRequest, parseDataRequest, withoutDataInstructions, checkCustomerForm, customerFormMessage, parseOrderSummary } from './chat-logic'
+import { depositRequestText, paymentChoiceText, paymentRequestText } from '../../content/payment'
+
+describe('resumen del pedido como tarjeta', () => {
+  const summary = [
+    'Este es tu pedido:',
+    '',
+    '• 1 × Pishcota · Estándar · 60*26*2 — S/ 225.00 (grabado: «Woodland» · esquina inferior izquierda)',
+    '• 2 × Moshaco · Large · 65*46*4 — S/ 778.00',
+    '',
+    'Subtotal: S/ 1003.00',
+    'IGV (18 %): S/ 180.54',
+    'Total a pagar: S/ 1183.54',
+    '',
+    'A nombre de: Lorena (Acme SAC · RUC 20601234565) · lorena@correo.com · 987654321',
+    'Entrega en: Jr. Lima 123, Cercado de Lima',
+    '',
+    paymentChoiceText(),
+    'Al elegir, registro tu pedido. ¿Falta algo? Escribe «agregar otra tabla».',
+  ].join('\n')
+
+  it('lee las tablas, el desglose con IGV, los datos y deja la pregunta de pago corta', () => {
+    expect(parseOrderSummary(summary)).toEqual({
+      items: [
+        { quantity: '1', label: 'Pishcota · Estándar · 60*26*2', price: 'S/ 225.00', engraving: 'grabado: «Woodland» · esquina inferior izquierda' },
+        { quantity: '2', label: 'Moshaco · Large · 65*46*4', price: 'S/ 778.00', engraving: null },
+      ],
+      totals: [
+        { label: 'Subtotal', amount: 'S/ 1003.00' },
+        { label: 'IGV (18 %)', amount: 'S/ 180.54' },
+        { label: 'Total a pagar', amount: 'S/ 1183.54' },
+      ],
+      note: null,
+      who: 'Lorena (Acme SAC · RUC 20601234565) · lorena@correo.com · 987654321',
+      address: 'Jr. Lima 123, Cercado de Lima',
+      paysNow: true,
+      rest: '',
+    })
+  })
+
+  it('sin precio guarda la frase del equipo, y otro mensaje no es un resumen', () => {
+    const quote = summary.replace(/Subtotal[\s\S]*?S\/ 1183\.54/, 'Hay productos sin precio publicado: lo registro y el equipo confirma el precio final.')
+    expect(parseOrderSummary(quote)).toMatchObject({ totals: [], note: 'Hay productos sin precio publicado: lo registro y el equipo confirma el precio final.' })
+    expect(parseOrderSummary('Hola, soy Teca')).toBeNull()
+  })
+})
 
 const msg = (id: number, body = 'x'): ChatMessage => ({ id, role: 'customer', body, createdAt: '2026-10-17T10:00:00Z' })
 
@@ -395,5 +439,82 @@ describe('parsePaymentRequest', () => {
   it('no toma otros mensajes', () => {
     expect(parsePaymentRequest('¿Cómo quieres pagar?\n\n• Yape / Plin\n• Depósito')).toBeNull()
     expect(parsePaymentRequest('Toca «Subir captura de pago» cuando quieras.')).toBeNull()
+  })
+})
+
+describe('formulario de datos del pedido', () => {
+  const ask = [
+    'Ya casi. Para registrar tu pedido necesito estos datos:',
+    '',
+    '• Tu nombre completo',
+    '• Tu celular',
+    '• Tu correo',
+    '• Tu dirección de entrega (calle, número, distrito y ciudad)',
+    '',
+    'Envíamelos en un solo mensaje.',
+    '',
+    'Ejemplo:',
+    'Ana Pérez, 987654321, ana@correo.com, Jr. Lima 123, Tarapoto',
+    '(Pedido paso a paso · escribe «cancelar» para salir)',
+  ].join('\n')
+  const values = { name: ' Brigitte  Giraud ', phone: '948 467 431', email: 'brigitte@correo.com', address: 'Av. General Córdova 431,\nMiraflores' }
+
+  it('reconoce el pedido de datos y si falta el nombre', () => {
+    expect(parseDataRequest(ask)).toEqual({ withName: true })
+    expect(parseDataRequest(ask.replace('• Tu nombre completo\n', ''))).toEqual({ withName: false })
+    expect(parseDataRequest('¿Confirmas el pedido?')).toBeNull()
+  })
+
+  it('quita las instrucciones de escribir todo en un mensaje y conserva el pie del pedido', () => {
+    const shown = withoutDataInstructions(ask)
+    expect(shown).toBe('Último paso: tus datos.\n(Pedido paso a paso · escribe «cancelar» para salir)')
+    expect(shown).not.toContain('Envíamelos')
+    expect(shown).toContain('(Pedido paso a paso')
+  })
+
+  it('marca cada casilla mal llenada y deja pasar el formulario completo', () => {
+    expect(Object.keys(checkCustomerForm({ name: '', phone: '12', email: 'x', address: 'Lima' }, true)).sort()).toEqual(['address', 'email', 'name', 'phone'])
+    expect(checkCustomerForm({ ...values, name: '' }, false)).toEqual({})
+    expect(checkCustomerForm(values, true)).toEqual({})
+  })
+
+  it('envía un dato por línea, con su etiqueta, y sin nombre si ya se dio', () => {
+    expect(customerFormMessage(values, true)).toBe('Nombre: Brigitte Giraud\nCelular: 948467431\nCorreo: brigitte@correo.com\nDirección: Av. General Córdova 431, Miraflores')
+    expect(customerFormMessage(values, false)).not.toContain('Nombre:')
+  })
+})
+
+describe('retomar un pedido a medias al volver a la página', () => {
+  const store = () => {
+    const data = new Map<string, string>()
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) }
+  }
+  const msg = (role: 'assistant' | 'customer', body: string) => ({ id: 1, role, body, createdAt: '' })
+  const TOKEN = 'x'.repeat(32)
+
+  it('solo se retoma un pedido paso a paso o un pago que espera su captura', () => {
+    expect(isResumable(msg('assistant', '¿Cuántas unidades?\n(Pedido paso a paso · escribe «cancelar» para salir)'))).toBe(true)
+    expect(isResumable(msg('assistant', 'Hola, soy Teca.'))).toBe(false)
+    expect(isResumable(msg('customer', 'cancelar'))).toBe(false)
+    expect(isResumable(undefined)).toBe(false)
+  })
+
+  it('guarda el token, lo devuelve dentro de 2 días y lo olvida al terminar', () => {
+    const s = store()
+    rememberResumable(TOKEN, s, 1000)
+    expect(loadResumable(s, 1000 + 86_400_000)).toBe(TOKEN)
+    expect(loadResumable(s, 1000 + 2 * 86_400_000)).toBeNull()
+    rememberResumable(null, s)
+    expect(loadResumable(s, 1000)).toBeNull()
+  })
+
+  it('ignora datos dañados o un almacenamiento bloqueado', () => {
+    const s = store()
+    s.setItem('woodland-chat-pedido', '{roto')
+    expect(loadResumable(s)).toBeNull()
+    s.setItem('woodland-chat-pedido', JSON.stringify({ token: 'corto', at: Date.now() }))
+    expect(loadResumable(s)).toBeNull()
+    expect(loadResumable(null)).toBeNull()
+    expect(() => rememberResumable(TOKEN, null)).not.toThrow()
   })
 })

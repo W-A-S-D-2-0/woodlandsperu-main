@@ -3,7 +3,7 @@ import { endsOperation, isGreetingWord } from '../../content/chat-greeting'
 import { guideChip } from './site-guide'
 import { modelPhotos, type ModelPhoto } from '../../content/model-photos'
 import { parseMarkerLine, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
-import { PROOF_BUTTON_LABEL } from '../../content/payment'
+import { PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
 
 /** Lógica del widget de chat. Sin React: se prueba sola. */
 
@@ -30,6 +30,38 @@ export function loadChatToken(storage: Pick<Storage, 'getItem' | 'setItem'> | nu
     // Sin persistencia: la conversación no se recupera al recargar.
   }
   return token
+}
+
+const RESUME_KEY = 'woodland-chat-pedido'
+/** Un pedido a medias se puede retomar hasta 2 días después de la última respuesta. */
+const RESUME_MAX_MS = 2 * 86_400_000
+
+type ResumeStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
+
+/** ¿La conversación quedó a medias en algo que se perdería al salir? Un pedido paso a paso o un pago esperando su captura. */
+export function isResumable(last: ChatMessage | undefined): boolean {
+  return !!last && last.role !== 'customer' && (splitFlowFooter(last.body).inFlow || last.body.includes(PROOF_BUTTON_LABEL))
+}
+
+/** Guarda (o borra) la conversación para retomarla si el cliente sale de la página o se le recarga. */
+export function rememberResumable(token: string | null, storage: ResumeStore, now = Date.now()) {
+  try {
+    if (token) storage?.setItem(RESUME_KEY, JSON.stringify({ token, at: now }))
+    else storage?.removeItem(RESUME_KEY)
+  } catch {
+    // Almacenamiento bloqueado: el pedido solo dura esta visita.
+  }
+}
+
+/** El token de la conversación a retomar, o null si no hay, está vencida o el dato es inválido. */
+export function loadResumable(storage: ResumeStore, now = Date.now()): string | null {
+  try {
+    const saved = JSON.parse(storage?.getItem(RESUME_KEY) ?? 'null') as { token?: unknown; at?: unknown } | null
+    if (saved && typeof saved.token === 'string' && /^[A-Za-z0-9_-]{24,100}$/.test(saved.token) && typeof saved.at === 'number' && now - saved.at < RESUME_MAX_MS) return saved.token
+  } catch {
+    // Dato dañado o almacenamiento bloqueado: no hay nada que retomar.
+  }
+  return null
 }
 
 /** Une mensajes nuevos a los existentes sin duplicar ids y en orden. */
@@ -401,6 +433,108 @@ export function resolveNumberReply(message: string, options: NumberedOption[]): 
   const n = message.trim().replace(/[.)]$/, '')
   const option = options.find((o) => o.n === n)
   return option ? (option.value ?? option.text) : message
+}
+
+// --- Resumen del pedido -------------------------------------------------------
+
+/** El resumen «Este es tu pedido» del pedido paso a paso, leído para mostrarlo como tarjeta. */
+export interface OrderSummary {
+  items: { quantity: string; label: string; price: string; engraving: string | null }[]
+  /** Subtotal, IGV y total, en el orden en que vienen; vacío si el precio lo confirma el equipo. */
+  totals: { label: string; amount: string }[]
+  /** Frase en lugar del total (pedido con logo o sin precio publicado). */
+  note: string | null
+  who: string
+  address: string
+  /** Se paga al confirmar: la tarjeta muestra los botones de pago. */
+  paysNow: boolean
+  /** Lo que sigue al resumen cuando no se paga ahí (la pregunta de confirmación). */
+  rest: string
+}
+
+const ITEM_LINE = /^• (\d+) × (.+?) — (.+?)(?: \((grabado: .+)\))?$/
+const TOTAL_LINE = /^(Subtotal|IGV \(18 %\)|Total a pagar): (S\/ [\d.,]+)$/
+
+/** Lee el resumen que arma summary() en worker/services/guided-flow.ts. Null si el mensaje no es ese. */
+export function parseOrderSummary(body: string): OrderSummary | null {
+  if (!body.startsWith('Este es tu pedido:')) return null
+  const lines = body.split('\n')
+  const whoAt = lines.findIndex((l) => l.startsWith('A nombre de: '))
+  const addressLine = lines[whoAt + 1]
+  if (whoAt < 0 || !addressLine?.startsWith('Entrega en: ')) return null
+  const items: OrderSummary['items'] = []
+  const totals: OrderSummary['totals'] = []
+  const note: string[] = []
+  for (const line of lines.slice(1, whoAt)) {
+    const item = line.match(ITEM_LINE)
+    const total = line.match(TOTAL_LINE)
+    if (item) items.push({ quantity: item[1]!, label: item[2]!, price: item[3]!, engraving: item[4] ?? null })
+    else if (total) totals.push({ label: total[1]!, amount: total[2]! })
+    else if (line.trim()) note.push(line.trim())
+  }
+  if (items.length === 0) return null
+  const rest = lines.slice(whoAt + 2).join('\n').trim()
+  return {
+    items,
+    totals,
+    note: note.join(' ') || null,
+    who: lines[whoAt]!.slice('A nombre de: '.length),
+    address: addressLine.slice('Entrega en: '.length),
+    // Las formas de pago van como botones en la tarjeta: no se repiten como texto.
+    paysNow: rest.includes(PAYMENT_CHOICE_LABEL),
+    rest: rest.includes(PAYMENT_CHOICE_LABEL) ? '' : rest,
+  }
+}
+
+// --- Formulario de datos del pedido ---------------------------------------------
+
+/** La frase con que el pedido paso a paso pide los datos de quien compra (ver dataRequest en worker/services/guided-flow.ts). */
+const DATA_STEP = 'Para registrar tu pedido necesito estos datos'
+
+/** Lo que se llena en el formulario de datos del chat. */
+export interface CustomerFormValues {
+  name: string
+  phone: string
+  email: string
+  address: string
+}
+
+/**
+ * Si el mensaje es el pedido de datos del pedido paso a paso, se contesta con un formulario (pedido del equipo, 2026-11-30:
+ * al escribir todo en un mensaje, Enter lo enviaba a medias y la dirección se mezclaba con el nombre).
+ * `withName`: el nombre aún no se dio y va en el formulario.
+ */
+export function parseDataRequest(body: string): { withName: boolean } | null {
+  if (!body.includes(DATA_STEP)) return null
+  return { withName: body.includes('• Tu nombre completo') }
+}
+
+/** El mensaje del pedido de datos sin las instrucciones para escribirlos a mano (eso lo reemplaza el formulario). */
+export function withoutDataInstructions(body: string): string {
+  return body.replace(/(?:Ya casi\. )?Para registrar tu pedido necesito estos datos:[\s\S]*?(?=\n\(Pedido paso a paso|$)/, 'Último paso: tus datos.')
+}
+
+/** Qué falta o está mal en el formulario de datos (un mensaje por casilla), o un objeto vacío si está listo para enviar. */
+export function checkCustomerForm(values: CustomerFormValues, withName: boolean): Partial<Record<keyof CustomerFormValues, string>> {
+  const errors: Partial<Record<keyof CustomerFormValues, string>> = {}
+  if (withName && (values.name.trim().length < 2 || !/\p{L}/u.test(values.name))) errors.name = 'Escribe tu nombre completo.'
+  if (!/^\+?[0-9]{7,15}$/.test(values.phone.replace(/[\s()-]/g, ''))) errors.phone = 'Escribe un celular válido, por ejemplo 987654321.'
+  if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(values.email.trim())) errors.email = 'Escribe un correo válido, por ejemplo nombre@correo.com.'
+  if (values.address.trim().length < 6 || !/\p{L}/u.test(values.address)) errors.address = 'Escribe la dirección completa: calle, número, distrito y ciudad.'
+  return errors
+}
+
+/** El mensaje que envía el formulario: un dato por línea, con su etiqueta. Así el servidor no confunde un dato con otro. */
+export function customerFormMessage(values: CustomerFormValues, withName: boolean): string {
+  const one = (value: string) => value.replace(/\s+/g, ' ').trim()
+  return [
+    withName ? `Nombre: ${one(values.name)}` : null,
+    `Celular: ${values.phone.replace(/[\s()-]/g, '')}`,
+    `Correo: ${one(values.email)}`,
+    `Dirección: ${one(values.address)}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 /** Datos del mensaje en que Teca pide el pago (Yape/Plin o depósito), para mostrarlo como tarjeta en el chat. */

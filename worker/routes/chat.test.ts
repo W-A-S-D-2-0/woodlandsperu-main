@@ -95,7 +95,7 @@ function fakeChat() {
     ordersOf: vi.fn(async (channel, refs) =>
       refs.flatMap((ref: string) => {
         const id = byRef.get(`${channel}:${ref}`)
-        return id && conversations.get(id)?.orderId ? [{ code: 'PED-000012', status: orderState.status, paymentStatus: orderState.paymentStatus, total: 200, createdAt: '2026-11-12T15:00:00.000Z' }] : []
+        return id && conversations.get(id)?.orderId ? [{ code: 'PED-000012', status: orderState.status, paymentStatus: orderState.paymentStatus, total: 200, createdAt: '2026-11-12T15:00:00.000Z', items: [] }] : []
       }),
     ),
     operationUsed: vi.fn(async () => false),
@@ -685,7 +685,7 @@ describe('POST /api/chat/orders (carrito)', () => {
     const res = await mine(app, [TOKEN, other])
     expect(res.status).toBe(200)
     const body = (await res.json()) as MyOrdersResponse
-    expect(body.orders).toEqual([{ code: 'PED-000012', status: 'confirmed', paymentStatus: 'unpaid', total: 200, createdAt: expect.any(String) }])
+    expect(body.orders).toEqual([{ code: 'PED-000012', status: 'confirmed', paymentStatus: 'unpaid', total: 200, createdAt: expect.any(String), items: [] }])
     expect(((await (await mine(app, [other])).json()) as MyOrdersResponse).orders).toEqual([])
   })
 

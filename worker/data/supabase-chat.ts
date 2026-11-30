@@ -116,14 +116,15 @@ export const createSupabaseChatData: ChatDataFactory = (env) => {
       if (error) throw new Error(`chat: ${error.code ?? 'error'}`)
       const ids = [...new Set((conversations as { order_id: string }[]).map((c) => c.order_id))]
       if (ids.length === 0) return []
-      const { data: orders, error: orderError } = await db().from('orders').select('code, status, payment_status, total, created_at').in('id', ids).order('created_at', { ascending: false })
+      const { data: orders, error: orderError } = await db().from('orders').select('code, status, payment_status, total, created_at, items:order_items ( description, quantity, line_total, sort_order )').in('id', ids).order('created_at', { ascending: false })
       if (orderError) throw new Error(`chat: ${orderError.code ?? 'error'}`)
-      return (orders as { code: string; status: string; payment_status: string; total: number | string; created_at: string }[]).map((o) => ({
+      return (orders as { code: string; status: string; payment_status: string; total: number | string; created_at: string; items: { description: string; quantity: number; line_total: number | string; sort_order: number }[] | null }[]).map((o) => ({
         code: o.code,
         status: o.status,
         paymentStatus: o.payment_status,
         total: Number(o.total),
         createdAt: o.created_at,
+        items: [...(o.items ?? [])].sort((x, y) => x.sort_order - y.sort_order).map((i) => ({ description: i.description, quantity: i.quantity, lineTotal: Number(i.line_total) })),
       }))
     },
 

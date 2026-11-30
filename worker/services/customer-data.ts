@@ -6,12 +6,44 @@ export interface CustomerData {
   address?: string
 }
 
+const LABELED_LINE = /^\s*(nombre(?: completo)?|celular|tel[eé]fono|correo|e-?mail|direcci[oó]n(?: de entrega)?)\s*:\s*(.*?)\s*$/i
+
+/**
+ * Datos en líneas con etiqueta, una por dato («Celular: 987654321», «Dirección: Jr. Lima 123, Tarapoto»): es lo que
+ * envía el formulario del chat web. Cada dato sale de su propia línea, así la dirección nunca se mezcla con el nombre.
+ * Null si el mensaje no tiene al menos dos líneas así (entonces se lee como texto libre).
+ */
+function parseLabeledLines(raw: string): CustomerData | null {
+  const found = raw
+    .split(/\r?\n/)
+    .map((line) => line.match(LABELED_LINE))
+    .filter((m): m is RegExpMatchArray => !!m && m[2] !== '')
+  if (found.length < 2) return null
+  const out: CustomerData = {}
+  for (const [, label = '', value = ''] of found) {
+    const tag = label.toLowerCase()
+    if (tag.startsWith('nombre')) {
+      if (/\p{L}/u.test(value)) out.name = value.slice(0, 160)
+    } else if (/^(celular|tel)/.test(tag)) {
+      const digits = value.replace(/[\s()-]/g, '')
+      if (/^\+?[0-9]{7,15}$/.test(digits)) out.phone = digits
+    } else if (/^(correo|e-?mail)/.test(tag)) {
+      if (/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(value)) out.email = value.slice(0, 254)
+    } else if (value.length >= 6 && /\p{L}/u.test(value)) {
+      out.address = value.slice(0, 300)
+    }
+  }
+  return out
+}
+
 /**
  * Lee los datos del cliente de un solo mensaje: «Ana Pérez, ana@correo.com, 987654321, Jr. Lima 123, Tarapoto».
  * Acepta también líneas con etiqueta («Nombre: …»). Lo que no encuentra queda sin llenar y el flujo lo pide aparte.
  */
 export function parseCustomerData(raw: string, options: { withName?: boolean } = {}): CustomerData {
   const withName = options.withName ?? true
+  const labeled = parseLabeledLines(raw)
+  if (labeled) return labeled
   let rest = raw
   const email = rest.match(/[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+/)?.[0]
   if (email) rest = rest.replace(email, ' ')

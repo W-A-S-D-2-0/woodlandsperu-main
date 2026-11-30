@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { brigitte } from '../../content/site'
 import { EngravingBoard } from '../engraving/EngravingBoard'
 import { positionLabel, whatsappUrl, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
-import { PROOF_BUTTON_LABEL } from '../../content/payment'
+import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PROOF_BUTTON_LABEL } from '../../content/payment'
 import { paymentStatusText } from '../orders/my-orders'
-import { formatSizes, isPlainText, parseBody, parsePaymentRequest, parseRich, photoForModel, splitFlowFooter, typedLength, type BodyBlock, type PaymentRequest } from './chat-logic'
+import { formatSizes, isPlainText, parseBody, parseOrderSummary, parsePaymentRequest, parseRich, photoForModel, splitFlowFooter, typedLength, type BodyBlock, type OrderSummary, type PaymentRequest } from './chat-logic'
 import { useDragScroll } from './useDragScroll'
 
 /** Texto que se escribe solo, letra a letra, en poco más de un segundo. El lector de pantalla recibe el texto completo desde el inicio. */
@@ -221,10 +221,118 @@ function PaymentCard({ pay, onUpload }: { pay: PaymentRequest; onUpload?: () => 
   )
 }
 
-export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel, onUpload }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void; onUpload?: () => void }) {
+/** El resumen del pedido antes de pagar: las tablas con foto, el total destacado y a nombre de quién y dónde se entrega. */
+function OrderSummaryCard({ summary, onAsk, onCancel, onAddMore }: { summary: OrderSummary; onAsk?: (message: string) => void; onCancel?: () => void; onAddMore?: () => void }) {
+  // «Ana (Acme SAC · RUC …) · correo · celular»: el « · » de dentro del paréntesis no separa datos.
+  const [first = '', ...contact] = summary.who.split(/ · (?![^(]*\))/)
+  const company = first.match(/^(.+?) \((.+)\)$/)
+  const name = company?.[1] ?? first
+  const total = summary.totals.find((t) => t.label === 'Total a pagar')
+  const breakdown = summary.totals.filter((t) => t !== total)
+  return (
+    <div className="grid gap-2.5 whitespace-normal">
+      <article className="overflow-hidden rounded-2xl border border-linea bg-marfil">
+        <h3 className="px-3.5 pt-3 text-[0.7rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">Tu pedido</h3>
+        <ul className="grid gap-2 px-3.5 py-2.5">
+          {summary.items.map((item, i) => {
+            const [product = '', ...detail] = item.label.split(' · ')
+            const photo = photoForModel(product)
+            return (
+              <li key={i} className="flex items-center gap-3">
+                {photo ? <img src={photo.src} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" /> : <span className="size-12 shrink-0 rounded-lg bg-beige" />}
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block font-medium text-nogal">
+                    {item.quantity} × {product}
+                  </span>
+                  {detail.length > 0 && <span className="block text-xs text-carbon-600">{detail.join(' · ')}</span>}
+                  {item.engraving && <span className="block text-xs text-madera-700">{item.engraving}</span>}
+                </span>
+                <span className="shrink-0 text-sm font-semibold whitespace-nowrap text-nogal">{item.price}</span>
+              </li>
+            )
+          })}
+        </ul>
+        {breakdown.length > 0 && (
+          <dl className="grid gap-0.5 border-t border-dashed border-linea px-3.5 py-2 text-xs text-carbon-600">
+            {breakdown.map((t) => (
+              <div key={t.label} className="flex justify-between">
+                <dt>{t.label}</dt>
+                <dd>{t.amount}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {total && (
+          <div className="flex items-baseline justify-between gap-3 bg-nogal px-3.5 py-2.5 text-marfil">
+            <span className="text-[0.7rem] tracking-[0.08em] text-beige/80 uppercase">Total a pagar</span>
+            <span className="font-display text-xl text-ambar">{total.amount}</span>
+          </div>
+        )}
+        {summary.note && <p className="border-t border-linea bg-beige/50 px-3.5 py-2.5 text-xs text-carbon">{summary.note}</p>}
+        <dl className="grid gap-2 border-t border-linea px-3.5 py-3 text-sm">
+          <div>
+            <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">A nombre de</dt>
+            <dd className="text-carbon">
+              <span className="block font-medium">{name}</span>
+              {company && <span className="block text-xs text-carbon-600">{company[2]}</span>}
+              {contact.map((c) => (
+                <span key={c} className="block text-xs break-all text-carbon-600">
+                  {c}
+                </span>
+              ))}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[0.65rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">Entrega en</dt>
+            <dd className="text-carbon">{summary.address}</dd>
+          </div>
+        </dl>
+      </article>
+      {summary.rest && <RichText text={summary.rest} />}
+      {summary.paysNow && onCancel && onAsk && (
+        <section aria-label="Forma de pago" className="grid gap-2">
+          <p className="font-medium text-nogal">¿Cómo quieres pagar?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { value: CHOICE_YAPE_PLIN, hint: 'Desde tu celular' },
+              { value: CHOICE_DEPOSIT, hint: 'Transferencia bancaria' },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => onAsk(option.value)}
+                className="grid min-h-14 content-center rounded-xl bg-nogal px-3 py-2 text-left text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700"
+              >
+                <span className="text-sm font-semibold">{option.value}</span>
+                <span className="text-[0.7rem] text-beige/80">{option.hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-carbon-600">Al elegir, registro tu pedido.</p>
+        </section>
+      )}
+      {onCancel && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {summary.paysNow && onAsk && (
+            <button type="button" onClick={onAddMore ?? (() => onAsk('Agregar otra tabla'))} className="min-h-9 rounded-full border border-linea bg-white px-3.5 text-xs font-semibold text-nogal transition-all duration-200 active:scale-95 hover:bg-beige">
+              + Agregar otra tabla
+            </button>
+          )}
+          <button type="button" onClick={onCancel} className="min-h-9 px-1 text-xs font-semibold text-madera-700 underline-offset-4 hover:underline">
+            Cancelar pedido
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel, onUpload, onAddMore }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void; onUpload?: () => void; onAddMore?: () => void }) {
   const { text, inFlow } = splitFlowFooter(body)
   const pay = parsePaymentRequest(text)
   if (pay) return <PaymentCard pay={pay} onUpload={onUpload} />
+  const summary = parseOrderSummary(text)
+  if (summary) return <OrderSummaryCard summary={summary} onAsk={onAsk} onCancel={inFlow ? onCancel : undefined} onAddMore={onAddMore} />
   return (
     <>
       <ChatContent body={text} typing={typing} onAsk={onAsk} onSeeAll={onSeeAll} />

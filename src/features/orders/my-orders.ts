@@ -3,12 +3,11 @@ import { MY_ORDERS_MAX_TOKENS } from '../../../shared/api/chat'
 import type { OrderStatusResponse } from '../../../shared/api/contracts'
 
 /**
- * Carrito («Mis pedidos»): los pedidos de este navegador, con su total y sus estados. Sin React: se prueba solo.
+ * Carrito («Mis pedidos»): los pedidos de este navegador, con sus productos, su total y sus estados. Sin React: se prueba solo.
  *
  * - Los pedidos hechos en el chat se recuerdan por el token de esa conversación (el mismo secreto que ya da acceso
  *   al chat); el servidor devuelve el pedido ligado a ella. El cliente no escribe código ni correo.
- * - Si pidió desde otro celular, lo busca con su código y su correo o teléfono (la consulta de siempre) y queda
- *   guardado aquí para las próximas visitas.
+ * - Los pedidos que antes se buscaban con código y contacto siguen guardados y se muestran igual.
  * Todo vive en el almacenamiento del navegador; si está bloqueado, el carrito funciona solo durante la visita.
  */
 
@@ -97,7 +96,7 @@ export function isOrderCreatedMessage(body: string): boolean {
 }
 
 export function fromStatusResponse(order: OrderStatusResponse): MyOrder {
-  return { code: order.code, status: order.status, paymentStatus: order.paymentStatus, total: order.total, createdAt: order.createdAt }
+  return { code: order.code, status: order.status, paymentStatus: order.paymentStatus, total: order.total, createdAt: order.createdAt, items: order.items.map((i) => ({ description: i.description, quantity: i.quantity })) }
 }
 
 /** Junta los pedidos de las dos fuentes sin repetir (gana el más reciente) y los ordena del más nuevo al más antiguo. */
@@ -153,3 +152,27 @@ export const paymentStatusText: Record<string, string> = {
 
 export const statusText = (status: string) => orderStatusText[status] ?? 'En proceso'
 export const paymentText = (status: string) => paymentStatusText[status] ?? 'Por confirmar'
+
+/** Nombre del modelo en la descripción de un producto («Super Grill · XL · 40 × 30 cm» → «Super Grill»), para buscar su foto. */
+export const modelOf = (description: string) => description.split(' · ')[0]!.trim()
+
+export interface OrderGroup {
+  label: 'Hoy' | 'Esta semana' | 'Anteriores'
+  orders: MyOrder[]
+}
+
+/** Agrupa los pedidos (ya ordenados del más nuevo al más antiguo) en hoy, los últimos 7 días y anteriores, en hora local. */
+export function groupOrders(orders: readonly MyOrder[], now = new Date()): OrderGroup[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const weekAgo = today - 6 * 86_400_000
+  const groups: OrderGroup[] = [
+    { label: 'Hoy', orders: [] },
+    { label: 'Esta semana', orders: [] },
+    { label: 'Anteriores', orders: [] },
+  ]
+  for (const order of orders) {
+    const time = new Date(order.createdAt).getTime()
+    groups[time >= today ? 0 : time >= weekAgo ? 1 : 2]!.orders.push(order)
+  }
+  return groups.filter((g) => g.orders.length > 0)
+}

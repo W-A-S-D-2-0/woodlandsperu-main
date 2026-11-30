@@ -6,9 +6,10 @@ import { AuthedImage } from '../../components/ui/AuthedImage'
 import { WhatsappButton } from '../../components/ui/WhatsappButton'
 import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
 import { ApiError, apiFetch } from '../../lib/api'
-import { chatImage, createChatToken, flowChips, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parsePaymentRequest, parseProductRows, predictChips, type ProductRow, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutProductRows } from './chat-logic'
+import { chatImage, createChatToken, flowChips, isResumable, loadResumable, rememberResumable, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseDataRequest, parseOrderSummary, parsePaymentRequest, parseProductRows, predictChips, type ProductRow, splitFlowFooter, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutDataInstructions, withoutProductRows } from './chat-logic'
 import { ChatBody } from './ChatBody'
 import { ChatChips } from './ChatChips'
+import { DataCard } from './DataCard'
 import { OrderCard } from './OrderCard'
 import { OPEN_CHAT_EVENT, ORDER_MODEL_EVENT, selectModel, type OrderModel } from './open-chat'
 import { GUIDES, glideTo, guideValue, parseGuideValue, type GuideId } from './site-guide'
@@ -18,6 +19,14 @@ const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const POLL_MS = 6000
 const TEASER_DELAY_MS = 6000
 const CATALOG_SELECTOR = '[aria-labelledby="catalog-pan-title"]'
+
+function browserStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
 
 const GREETING: ChatMessage = {
   id: 0,
@@ -76,7 +85,10 @@ function TypingDots() {
   )
 }
 
-/** Chat flotante con el asistente de Woodland. Cada carga de la página empieza una conversación nueva (el equipo conserva las anteriores en el panel). */
+/**
+ * Chat flotante con el asistente de Woodland. Cada carga de la página empieza una conversación nueva (el equipo conserva las
+ * anteriores en el panel), salvo que haya quedado un pedido a medias: esa conversación se recupera para no perderlo.
+ */
 export function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -130,6 +142,34 @@ export function ChatWidget() {
   }
 
   const token = () => (tokenRef.current ??= createChatToken())
+
+  // Si el cliente salió de la página (o se le recargó) a mitad de un pedido, se recupera esa conversación.
+  useEffect(() => {
+    const saved = loadResumable(browserStorage())
+    if (!saved) return
+    let cancelled = false
+    apiFetch<ChatResponse>(`/api/chat/messages?token=${encodeURIComponent(saved)}&after=0`)
+      .then((res) => {
+        // Si mientras tanto ya empezó a escribir, se queda con su conversación nueva.
+        if (cancelled || tokenRef.current) return
+        if (!isResumable(res.messages.at(-1))) return rememberResumable(null, browserStorage())
+        tokenRef.current = saved
+        setStatus(res.status)
+        setMessages(res.messages)
+      })
+      .catch(() => {
+        // Sin conexión: el dato queda guardado y se intenta en la próxima visita.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Mientras el pedido está a medias se guarda la conversación; al terminar o cancelar se olvida.
+  useEffect(() => {
+    if (!tokenRef.current || messages.length === 0) return
+    rememberResumable(isResumable(messages.at(-1)) ? tokenRef.current : null, browserStorage())
+  }, [messages])
 
   const poll = useCallback(async (after: number) => {
     try {
@@ -273,6 +313,11 @@ export function ChatWidget() {
 
   // «Ver todo en la web»: solo si la página actual tiene el capítulo del catálogo. Cierra el chat y baja hasta él.
   const catalogOnPage = typeof document !== 'undefined' && !!document.querySelector(CATALOG_SELECTOR)
+  // «Agregar otra tabla»: el pedido sigue abierto (con lo elegido y los datos) y se elige la siguiente en el catálogo.
+  const addMore = () => {
+    void submit(undefined, 'Agregar otra tabla')
+    goTo('catalogo')
+  }
   const seeCatalog = () => {
     setOpen(false)
     document.querySelector(CATALOG_SELECTOR)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
@@ -351,10 +396,15 @@ export function ChatWidget() {
   // Si el pedido de pago se ve como tarjeta, su botón ya está ahí: no se repite abajo.
   const proofInCard = awaitingProof && !!parsePaymentRequest(last.body)
   // La pregunta de los modelos se contesta en la tarjeta del pedido (modelo, cantidad y grabado), no con botones.
-  const orderRows = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
+  // Si el cliente eligió en el catálogo, su tarjeta ya está abierta: no se repite la de la lista.
+  const orderRows = !orderDraft && !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
+  // Los datos del pedido (celular, correo, dirección) se llenan en casillas, no en un solo mensaje.
+  const dataRequest = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseDataRequest(last.body) : null
   // Opciones numeradas a la vista: las del inicio o las que Teca acaba de ofrecer (fuera del pedido paso a paso).
   const numbered = !last ? [] : last.role !== 'customer' && !inFlow && !orderRows ? withCatalogJump(numberedOptions(last.body)) : []
-  const chips = pending || uploading || awaitingProof || orderRows
+  // El resumen del pedido trae sus propios botones de pago: no se repiten abajo.
+  const summaryButtons = !!last && last.role !== 'customer' && inFlow && !!parseOrderSummary(splitFlowFooter(last.body).text)?.paysNow
+  const chips = pending || uploading || awaitingProof || orderRows || dataRequest || summaryButtons
     ? []
     : !last
       ? []
@@ -416,11 +466,13 @@ export function ChatWidget() {
 
           <div className="relative flex min-h-0 flex-1 flex-col">
           <ol ref={listRef} className="grid flex-1 content-start gap-2.5 overflow-y-auto bg-[radial-gradient(circle_at_top,var(--color-beige)_0%,var(--color-marfil)_70%)] p-4" aria-live="polite" aria-label="Conversación" onScroll={onScroll}>
-            {shown.map((m) => (
+            {/* Con la tabla ya elegida en el catálogo, la pregunta de los modelos sobra: la reemplaza su tarjeta. */}
+            {shown.filter((m) => !(orderDraft && m.id === last?.id && parseProductRows(m.body))).map((m) => (
               <li key={m.id} className={`${m.role !== 'customer' && (parseBody(m.body).some((b) => b.kind !== 'text') || parsePaymentRequest(m.body)) ? 'w-full max-w-full' : 'max-w-[85%]'} rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${bubble[m.role] ?? bubble.system}`}>
                 {m.role === 'staff' && <span className="mb-0.5 block text-[0.7rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">Equipo Woodland</span>}
-                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !uploading ? () => void submit(undefined, 'cancelar') : undefined} onUpload={m.id === last?.id && awaitingProof ? () => fileRef.current?.click() : undefined} />}
+                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : m.id === last?.id && dataRequest ? withoutDataInstructions(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !uploading && !dataRequest ? () => void submit(undefined, 'cancelar') : undefined} onUpload={m.id === last?.id && awaitingProof ? () => fileRef.current?.click() : undefined} onAddMore={addMore} />}
                 {m.id === last?.id && orderRows && <OrderCard rows={orderRows} onSubmit={(message) => void submit(undefined, message)} onEngrave={engraveIn} />}
+                {m.id === last?.id && dataRequest && <DataCard withName={dataRequest.withName} onSubmit={(message) => void submit(undefined, message)} onCancel={() => void submit(undefined, 'cancelar')} />}
                 {m.attachment && (
                   <div className="mt-2">
                     <AuthedImage cacheKey={`${tokenRef.current}:${m.id}`} alt="Captura de tu pago" load={() => chatImage(m.id, token())} />
@@ -537,7 +589,7 @@ export function ChatWidget() {
                 className="max-h-28 min-h-11 w-full resize-none rounded-2xl border border-linea bg-white px-3.5 py-2.5 text-sm transition-shadow focus-visible:border-madera focus-visible:shadow-[0_0_0_3px_rgb(181_112_58/0.18)]"
                 rows={1}
                 maxLength={CHAT_MESSAGE_MAX}
-                placeholder="Escríbele a Teca…"
+                placeholder={awaitingProof ? '📎 Sube aquí tu captura' : 'Escríbele a Teca…'}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
@@ -594,7 +646,7 @@ export function ChatWidget() {
       >
         <Avatar size="size-9" />
         {/* Una sola burbuja: la invitación va en el mismo botón, no en un globo aparte que tape la página. */}
-        {open ? 'Cerrar chat' : teaser && pathname === '/' && !guiding ? '¿Te ayudo a elegir tu tabla?' : 'Habla con Teca'}
+        {open ? 'Cerrar chat' : isResumable(last) ? 'Retoma tu pedido' : teaser && pathname === '/' && !guiding ? '¿Te ayudo a elegir tu tabla?' : 'Habla con Teca'}
       </button>
     </div>
   )

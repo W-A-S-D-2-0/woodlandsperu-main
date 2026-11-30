@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { MyOrder } from '../../../shared/api/chat'
-import type { OrderStatusResponse } from '../../../shared/api/contracts'
-import { ApiError, apiFetch } from '../../lib/api'
+import { apiFetch } from '../../lib/api'
 import { formatPrice } from '../catalog/catalog-format'
+import { photoForModel } from '../chat/chat-logic'
 import { openChat } from '../chat/open-chat'
-import { fetchMyOrders, loadOrderLookups, loadOrderTokens, OPEN_CART_EVENT, ORDERS_CHANGED_EVENT, paymentText, rememberOrderLookup, statusText } from './my-orders'
-import { validateTracking, type TrackingFormErrors } from './tracking-logic'
+import { fetchMyOrders, groupOrders, loadOrderLookups, loadOrderTokens, modelOf, OPEN_CART_EVENT, ORDERS_CHANGED_EVENT, paymentText, statusText } from './my-orders'
 
 const post = (path: string, body: unknown) =>
   apiFetch<unknown>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -21,15 +20,14 @@ const paymentTone: Record<string, string> = {
 }
 
 /**
- * Carrito del menú: el icono (con el número de pedidos) y el panel «Mis pedidos». Cada pedido muestra solo su código,
- * su total y sus estados (pedido y pago). Reemplaza a la antigua sección «Consulta tu pedido».
+ * Carrito del menú: el icono (con el número de pedidos) y el panel «Mis pedidos». Cada pedido muestra sus productos con
+ * foto, su total y sus estados (pedido y pago), agrupados en hoy, esta semana y anteriores.
  */
 export function CartButton({ className = '' }: { className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [orders, setOrders] = useState<MyOrder[] | null>(null)
   const [loading, setLoading] = useState(false)
-  const [searching, setSearching] = useState(false)
 
   const refresh = useCallback(async () => {
     if (!hasSavedOrders()) {
@@ -53,7 +51,6 @@ export function CartButton({ className = '' }: { className?: string }) {
   }, [refresh])
 
   const open = useCallback(() => {
-    setSearching(false)
     dialog.current?.showModal()
     void refresh()
   }, [refresh])
@@ -124,123 +121,86 @@ export function CartButton({ className = '' }: { className?: string }) {
                 </button>
               </div>
             ) : (
-              <ul className="grid gap-3" aria-busy={loading}>
-                {orders.map((order) => (
-                  <li key={order.code} className="rounded-xl border border-linea bg-white p-4">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-xs font-semibold tracking-[0.18em] text-madera-700 uppercase">{order.code}</p>
-                      <p className="text-xs text-carbon-600">{new Date(order.createdAt).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                    </div>
-                    <p className="mt-2 font-display text-2xl text-nogal">{formatPrice(order.total)}</p>
-                    <dl className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-                      <div className="rounded-full bg-beige px-3 py-1 text-carbon">
-                        <dt className="sr-only">Estado del pedido</dt>
-                        <dd>{statusText(order.status)}</dd>
-                      </div>
-                      <div className={`rounded-full px-3 py-1 ${paymentTone[order.paymentStatus] ?? 'bg-beige text-carbon'}`}>
-                        <dt className="sr-only">Estado del pago</dt>
-                        <dd>{paymentText(order.paymentStatus)}</dd>
-                      </div>
-                    </dl>
-                  </li>
+              <div className="grid gap-6" aria-busy={loading}>
+                {groupOrders(orders).map((group) => (
+                  <section key={group.label} aria-label={group.label}>
+                    <h3 className="mb-2.5 text-[0.7rem] font-semibold tracking-[0.16em] text-carbon-600 uppercase">{group.label}</h3>
+                    <ul className="grid gap-3">
+                      {group.orders.map((order) => (
+                        <OrderCard key={order.code} order={order} today={group.label === 'Hoy'} />
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 
-          {/* Pedido hecho desde otro celular: se busca con el código y queda guardado aquí. */}
-          <div className="border-t border-linea px-6 py-4">
-            {searching ? (
-              <OrderSearch
-                onFound={() => {
-                  setSearching(false)
-                  void refresh()
-                }}
-                onCancel={() => setSearching(false)}
-              />
-            ) : (
-              <button type="button" onClick={() => setSearching(true)} className="text-sm font-medium text-madera-700 underline-offset-4 hover:underline">
-                ¿No ves tu pedido? Búscalo con tu código
-              </button>
-            )}
-          </div>
         </div>
       </dialog>
     </>
   )
 }
 
-const inputClass =
-  'min-h-11 w-full rounded-lg border border-linea bg-white px-3 text-base text-carbon placeholder:text-carbon-600/70 focus-visible:border-nogal'
-
-/** La consulta de siempre (código + correo o teléfono). Si encuentra el pedido, lo agrega al carrito. */
-function OrderSearch({ onFound, onCancel }: { onFound: () => void; onCancel: () => void }) {
-  const codeId = useId()
-  const contactId = useId()
-  const [code, setCode] = useState('')
-  const [contact, setContact] = useState('')
-  const [errors, setErrors] = useState<TrackingFormErrors>({})
-  const [message, setMessage] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setMessage(null)
-    const result = validateTracking(code, contact)
-    if (!result.ok) {
-      setErrors(result.errors)
-      return
-    }
-    setErrors({})
-    setPending(true)
-    try {
-      await apiFetch<OrderStatusResponse>('/api/orders/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result.body) })
-      rememberOrderLookup(result.body)
-      onFound()
-    } catch (error) {
-      setMessage(
-        error instanceof ApiError && error.status !== 0 && error.status < 500 ? error.message : 'No pudimos buscar tu pedido. Revisa tu conexión e inténtalo de nuevo.',
-      )
-    } finally {
-      setPending(false)
-    }
-  }
-
+/** Un pedido: código y fecha, sus productos con foto y, abajo, el total con los estados del pedido y del pago. */
+function OrderCard({ order, today }: { order: MyOrder; today: boolean }) {
+  const date = new Date(order.createdAt)
+  const when = today
+    ? date.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' })
+    : date.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
-    <form onSubmit={(e) => void submit(e)} className="grid gap-3" noValidate>
-      <p className="text-sm text-carbon-600">Escribe el código de tu pedido y el correo o teléfono con el que lo hiciste.</p>
-      <div className="grid gap-1.5 text-sm">
-        <label htmlFor={codeId} className="font-medium">
-          Código del pedido
-        </label>
-        <input id={codeId} className={inputClass} placeholder="PED-000123" autoComplete="off" aria-invalid={!!errors.code} value={code} onChange={(e) => setCode(e.target.value)} />
-        {errors.code && <p className="text-xs font-medium text-madera-700">{errors.code}</p>}
+    <li className="overflow-hidden rounded-2xl border border-linea bg-white">
+      <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
+        <p className="text-xs font-semibold tracking-[0.18em] text-madera-700 uppercase">{order.code}</p>
+        <p className="text-xs text-carbon-600">{when}</p>
       </div>
-      <div className="grid gap-1.5 text-sm">
-        <label htmlFor={contactId} className="font-medium">
-          Correo o teléfono
-        </label>
-        <input id={contactId} className={inputClass} autoComplete="off" aria-invalid={!!errors.contact} value={contact} onChange={(e) => setContact(e.target.value)} />
-        {errors.contact && <p className="text-xs font-medium text-madera-700">{errors.contact}</p>}
-      </div>
-      {message && (
-        <p role="alert" className="rounded-lg border border-madera-700 bg-madera-700/10 px-4 py-3 text-sm">
-          {message}
-        </p>
+
+      {order.items.length > 0 && (
+        <ul className="grid gap-3 px-4 pt-3">
+          {order.items.map((item, index) => {
+            const model = modelOf(item.description)
+            const details = item.description.slice(model.length).replace(/^\s*·\s*/, '')
+            const photo = photoForModel(model)
+            return (
+              <li key={index} className="flex items-center gap-3">
+                {photo ? (
+                  <img src={photo.src} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <div aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-beige font-display text-xl text-madera-700">
+                    {model.charAt(0)}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-base leading-tight text-nogal">{model}</p>
+                  <p className="mt-0.5 text-xs text-carbon-600">
+                    {item.quantity} {item.quantity === 1 ? 'unidad' : 'unidades'}
+                    {details && ` · ${details}`}
+                  </p>
+                </div>
+                {item.lineTotal !== undefined && <p className="shrink-0 text-sm font-semibold text-carbon">{formatPrice(item.lineTotal)}</p>}
+              </li>
+            )
+          })}
+        </ul>
       )}
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-carbon px-6 text-xs font-semibold tracking-[0.18em] text-marfil uppercase transition-colors hover:bg-nogal disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {pending ? 'Buscando…' : 'Buscar pedido'}
-        </button>
-        <button type="button" onClick={onCancel} className="text-sm text-carbon-600 hover:text-nogal">
-          Cancelar
-        </button>
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-linea bg-marfil/60 px-4 py-3">
+        <dl className="flex flex-wrap gap-2 text-xs font-semibold">
+          <div className="rounded-full bg-beige px-3 py-1 text-carbon">
+            <dt className="sr-only">Estado del pedido</dt>
+            <dd>{statusText(order.status)}</dd>
+          </div>
+          <div className={`rounded-full px-3 py-1 ${paymentTone[order.paymentStatus] ?? 'bg-beige text-carbon'}`}>
+            <dt className="sr-only">Estado del pago</dt>
+            <dd>{paymentText(order.paymentStatus)}</dd>
+          </div>
+        </dl>
+        <p className="text-right">
+          <span className="block text-[0.65rem] font-semibold tracking-[0.14em] text-carbon-600 uppercase">Total</span>
+          <span className="font-display text-xl text-nogal">{formatPrice(order.total)}</span>
+        </p>
       </div>
-    </form>
+    </li>
   )
 }
 
