@@ -155,7 +155,7 @@ function OrderCard({ order, today }: { order: MyOrder; today: boolean }) {
         <p className="text-xs text-carbon-600">{when}</p>
       </div>
 
-      {order.items.length > 0 && (
+      {!!order.items?.length && (
         <ul className="grid gap-3 px-4 pt-3">
           {order.items.map((item, index) => {
             const model = modelOf(item.description)
