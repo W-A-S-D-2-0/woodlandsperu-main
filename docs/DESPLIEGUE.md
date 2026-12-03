@@ -47,7 +47,9 @@ En `vercel.json` cambia `REEMPLAZAR` por la dirección real del Worker
 
 ### 3. Landing (proyecto de Vercel 1)
 
-- Importar el repositorio de GitHub. Framework: **Other**.
+- Importar el repositorio de GitHub (rama `master`). El repositorio debe ser **público**: el plan Hobby de Vercel no despliega
+  repositorios privados de una organización (si se vuelve privado, cada commit sale con la X de Vercel y el push deja de publicar).
+  Framework: **Other**.
 - Build Command: `npm run build:landing` · Output Directory: `dist-landing` · Install Command: `npm install`.
 - Variables de entorno: ninguna necesaria.
 
