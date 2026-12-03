@@ -190,6 +190,35 @@ describe('review_chat_payment', () => {
   })
 })
 
+describe('mark_order_paid', () => {
+  const markPaid = (orderId: string, actor = user(ids.admin)) =>
+    as(db, actor, async () => (await db.query<{ r: Record<string, unknown> }>('select public.mark_order_paid($1) as r', [orderId])).rows[0]!.r, { commit: true })
+
+  it('una venta directa sin pagar queda pagada y el pedido no cambia de paso', async () => {
+    const id = await newOrder()
+    expect(await markPaid(id)).toMatchObject({ status: 'confirmed', payment_status: 'paid' })
+    expect(await order(id)).toMatchObject({ status: 'confirmed', payment_status: 'paid' })
+    await expect(markPaid(id)).rejects.toThrow(/no está pendiente de pago/)
+  })
+
+  it('un pago rechazado se puede marcar pagado; uno por verificar se revisa con su captura', async () => {
+    const id = await newOrder()
+    await pay(id)
+    await expect(markPaid(id)).rejects.toThrow(/no está pendiente de pago/)
+    await review(id, false)
+    expect(await markPaid(id)).toMatchObject({ payment_status: 'paid' })
+  })
+
+  it('no se marca pagado un pedido cancelado ni lo hace el taller', async () => {
+    const id = await newOrder()
+    await expect(markPaid(id, user(ids.workshop))).rejects.toThrow()
+    await expect(markPaid(id, anon)).rejects.toThrow(/permission denied/)
+    await as(db, service, () => db.query(`select public.cancel_order($1, 'prueba')`, [id]), { commit: true })
+    await expect(markPaid(id)).rejects.toThrow(/está cancelado/)
+    expect((await order(id)).payment_status).toBe('unpaid')
+  })
+})
+
 describe('order_payments', () => {
   it('el administrador la lee; el visitante no; no se edita', async () => {
     const id = await newOrder()
