@@ -425,11 +425,34 @@ export const createSupabasePanelData: PanelDataFactory = (env, accessToken) => {
     async createDirectOrder(input) {
       return (await rpc('create_direct_order', { p_request: toDirectOrderPayload(input) })) as string
     },
+
+    // Borradores de venta (data va tal cual: es el formulario del panel)
+    async listSaleDrafts() {
+      const rows = check(await db.from('sale_drafts').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(LIST_LIMIT)) as Row[]
+      return { items: rows.map((r) => ({ id: r.id as string, title: r.title as string, updatedAt: r.updated_at as string })) }
+    },
+    async getSaleDraft(id) {
+      const r = check(await db.from('sale_drafts').select('id, title, data, updated_at').eq('id', id).maybeSingle()) as Row | null
+      return r ? { id: r.id as string, title: r.title as string, data: r.data as Record<string, unknown>, updatedAt: r.updated_at as string } : null
+    },
+    async createSaleDraft(input) {
+      const row = check(await db.from('sale_drafts').insert({ title: input.title, data: input.data }).select('id').single()) as Row
+      return row.id as string
+    },
+    async updateSaleDraft(id, input) {
+      await updateRow('sale_drafts', id, { title: input.title, data: input.data })
+    },
+    async deleteSaleDraft(id) {
+      check(await db.from('sale_drafts').delete().eq('id', id))
+    },
     async confirmOrder(id, customerConfirmed) {
       await rpc('confirm_order', { p_order_id: id, p_customer_confirmed: customerConfirmed })
     },
     async reviewPayment(id, approved) {
       await rpc('review_chat_payment', { p_order_id: id, p_approved: approved })
+    },
+    async markOrderPaid(id) {
+      await rpc('mark_order_paid', { p_order_id: id })
     },
     async setOrderStatus(id, status) {
       await updateRow('orders', id, { status })
@@ -486,6 +509,9 @@ export const createSupabasePanelData: PanelDataFactory = (env, accessToken) => {
     },
     async addCustomerNote(customerId, body) {
       check(await db.from('customer_notes').insert({ customer_id: customerId, body }))
+    },
+    async deleteCustomer(id) {
+      await rpc('delete_customer', { p_customer_id: id })
     },
 
     // Conversaciones
