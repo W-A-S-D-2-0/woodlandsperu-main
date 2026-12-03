@@ -16,9 +16,12 @@ import type {
   QuoteListItem,
   ReportOrderRow,
   ReportQuoteRow,
+  SaleDraft,
+  SaleDraftListItem,
 } from '../../shared/api/panel-contracts'
 import type {
   DirectOrderInput,
+  SaleDraftInput,
   inventoryMovementBody,
   inventorySettingsBody,
   orderPatch,
@@ -75,9 +78,17 @@ export interface PanelData {
   getOrder(id: string): Promise<OrderDetail | null>
   /** Venta directa sin cotización. Devuelve el id del pedido. */
   createDirectOrder(input: DirectOrderInput): Promise<string>
+  listSaleDrafts(): Promise<ListResponse<SaleDraftListItem>>
+  getSaleDraft(id: string): Promise<SaleDraft | null>
+  /** Devuelve el id del borrador creado. */
+  createSaleDraft(input: SaleDraftInput): Promise<string>
+  updateSaleDraft(id: string, input: SaleDraftInput): Promise<void>
+  deleteSaleDraft(id: string): Promise<void>
   confirmOrder(id: string, customerConfirmed: boolean): Promise<void>
   /** Aprueba (pagado y a producción) o rechaza el pago por verificar de una captura del chat. */
   reviewPayment(id: string, approved: boolean): Promise<void>
+  /** Marca pagado un pedido sin pagar o con pago rechazado (venta directa, transferencia, efectivo). */
+  markOrderPaid(id: string): Promise<void>
   setOrderStatus(id: string, status: 'in_production' | 'ready'): Promise<void>
   dispatchOrder(id: string, finalStatus: 'shipped' | 'delivered'): Promise<void>
   cancelOrder(id: string, reason: string): Promise<void>
@@ -86,6 +97,8 @@ export interface PanelData {
   listCustomers(search?: string): Promise<ListResponse<CustomerListItem>>
   getCustomer(id: string): Promise<CustomerDetail | null>
   addCustomerNote(customerId: string, body: string): Promise<void>
+  /** Elimina el cliente con sus cotizaciones, chats y pedidos cancelados; falla si tiene pedidos sin cancelar. */
+  deleteCustomer(id: string): Promise<void>
 
   listConversations(status?: string): Promise<ListResponse<ConversationListItem>>
   getConversation(id: string): Promise<ConversationDetail | null>
