@@ -25,6 +25,7 @@ import {
   quoteItemPriceBody,
   quoteListQuery,
   reviewPaymentBody,
+  saleDraftBody,
   reportQuery,
   sendQuoteBody,
   variantPatch,
@@ -219,6 +220,23 @@ export function adminRoutes(
         return c.json({ orderId: await d.createDirectOrder(body.data) }, 201)
       }),
     )
+    // Borradores de venta directa: lo que se armó mientras el cliente paga. No son pedidos.
+    .get('/sale-drafts', admin, handle(async (c, d) => c.json(await d.listSaleDrafts())))
+    .get('/sale-drafts/:id', admin, withId(async (c, d, id) => {
+      const draft = await d.getSaleDraft(id)
+      return draft ? c.json(draft) : notFound(c)
+    }))
+    .post(
+      '/sale-drafts',
+      admin,
+      handle(async (c, d) => {
+        const body = await parseBody(c, saleDraftBody)
+        if ('response' in body) return body.response
+        return c.json({ id: await d.createSaleDraft(body.data) }, 201)
+      }),
+    )
+    .patch('/sale-drafts/:id', admin, withIdBody(saleDraftBody, async (c, d, id, body) => (await d.updateSaleDraft(id, body), ok(c))))
+    .post('/sale-drafts/:id/delete', admin, withId(async (c, d, id) => (await d.deleteSaleDraft(id), ok(c))))
     .get('/orders/:id', anyStaff, withId(async (c, d, id) => {
       const order = await d.getOrder(id)
       return order ? c.json(order) : notFound(c)
@@ -227,6 +245,7 @@ export function adminRoutes(
     .post('/orders/:id/confirm', admin, withIdBody(confirmOrderBody, async (c, d, id, body) => (await d.confirmOrder(id, body.customerConfirmed), ok(c))))
     // Pago por verificar (captura del chat): solo administración, después de revisar la app de Yape o Plin.
     .post('/orders/:id/payment/review', admin, withIdBody(reviewPaymentBody, async (c, d, id, body) => (await d.reviewPayment(id, body.approved), ok(c))))
+    .post('/orders/:id/payment/paid', admin, withId(async (c, d, id) => (await d.markOrderPaid(id), ok(c))))
     .post('/orders/:id/status', admin, withIdBody(orderStatusBody, async (c, d, id, body) => (await d.setOrderStatus(id, body.status), ok(c))))
     .post('/orders/:id/dispatch', admin, withIdBody(dispatchOrderBody, async (c, d, id, body) => (await d.dispatchOrder(id, body.finalStatus), ok(c))))
     .post('/orders/:id/cancel', admin, withIdBody(cancelOrderBody, async (c, d, id, body) => (await d.cancelOrder(id, body.reason), ok(c))))
@@ -246,6 +265,7 @@ export function adminRoutes(
       return customer ? c.json(customer) : notFound(c)
     }))
     .post('/customers/:id/notes', admin, withIdBody(customerNoteBody, async (c, d, id, body) => (await d.addCustomerNote(id, body.body), c.json({ ok: true }, 201))))
+    .post('/customers/:id/delete', admin, withId(async (c, d, id) => (await d.deleteCustomer(id), ok(c))))
 
     // Citas que los clientes agendan en el chat para hablar con la administración
     .get(
