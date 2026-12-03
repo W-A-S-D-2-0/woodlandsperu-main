@@ -347,3 +347,15 @@ export interface ReportExportResponse {
   /** Filas de datos escritas por hoja (sin el encabezado). */
   sheets: { title: string; rows: number }[]
 }
+
+/** Venta directa a medio armar en el panel. No es un pedido: no tiene código ni aparta stock. */
+export interface SaleDraftListItem {
+  id: string
+  title: string
+  updatedAt: string
+}
+
+/** El borrador con el formulario tal como quedó (lo interpreta el panel). */
+export interface SaleDraft extends SaleDraftListItem {
+  data: Record<string, unknown>
+}
