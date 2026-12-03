@@ -48,6 +48,7 @@ function fakeData(): PanelData {
     createDirectOrder: vi.fn(async () => 'order-9'),
     confirmOrder: vi.fn(async () => {}),
     reviewPayment: vi.fn(async () => {}),
+    markOrderPaid: vi.fn(async () => {}),
     setOrderStatus: vi.fn(async () => {}),
     dispatchOrder: vi.fn(async () => {}),
     cancelOrder: vi.fn(async () => {}),
@@ -55,6 +56,12 @@ function fakeData(): PanelData {
     listCustomers: vi.fn(async () => empty),
     getCustomer: vi.fn(async () => ({ id: ID }) as never),
     addCustomerNote: vi.fn(async () => {}),
+    deleteCustomer: vi.fn(async () => {}),
+    listSaleDrafts: vi.fn(async () => empty),
+    getSaleDraft: vi.fn(async () => null),
+    createSaleDraft: vi.fn(async () => ID),
+    updateSaleDraft: vi.fn(async () => {}),
+    deleteSaleDraft: vi.fn(async () => {}),
     listConversations: vi.fn(async () => empty),
     getConversation: vi.fn(async () => null),
     setConversationStatus: vi.fn(async () => {}),
@@ -108,6 +115,10 @@ describe('autenticación y roles', () => {
     ['GET', '/customers'],
     ['GET', '/reports?from=2026-10-01&to=2026-10-31'],
     ['PUT', `/inventory/${ID}/settings`],
+    ['GET', '/sale-drafts'],
+    ['POST', '/sale-drafts'],
+    ['POST', `/customers/${ID}/delete`],
+    ['POST', `/orders/${ID}/payment/paid`],
   ])('el taller no puede %s %s', async (method, path) => {
     const data = fakeData()
     const { res } = call(method, path, { token: WORKSHOP, body: method === 'GET' ? undefined : {}, data })
@@ -257,6 +268,16 @@ describe('venta directa', () => {
     customer: { type: 'individual', fullName: 'Ana Pérez', phone: '987654321' },
     items: [{ variantId: ID, quantity: 2 }],
   }
+
+  it('guarda un borrador con su nombre y rechaza uno sin nombre', async () => {
+    const data = fakeData()
+    const res = await call('POST', '/sale-drafts', { body: { title: 'Promune', data: { lines: [] } }, data }).res
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ id: ID })
+    expect((await call('POST', '/sale-drafts', { body: { title: ' ', data: {} }, data }).res).status).toBe(422)
+    expect((await call('PATCH', `/sale-drafts/${ID}`, { body: { title: 'Promune', data: 'x' }, data }).res).status).toBe(422)
+    expect(data.createSaleDraft).toHaveBeenCalledOnce()
+  })
 
   it('crea el pedido y devuelve su id', async () => {
     const data = fakeData()
