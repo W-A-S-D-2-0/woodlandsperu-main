@@ -158,6 +158,14 @@ export const directOrderBody = z
 
 export type DirectOrderInput = z.infer<typeof directOrderBody>
 
+/** POST y PATCH /api/admin/sale-drafts: el formulario de venta directa a medio armar. Se valida al crear la venta. */
+export const saleDraftBody = z.object({
+  title: z.string().trim().min(1, 'Ponle un nombre al borrador.').max(200),
+  data: z.record(z.string(), z.unknown()),
+})
+
+export type SaleDraftInput = z.infer<typeof saleDraftBody>
+
 // --- Conversaciones ----------------------------------------------------------
 
 export const conversationStatuses = ['open', 'needs_human', 'with_human', 'closed'] as const
