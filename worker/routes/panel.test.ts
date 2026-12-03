@@ -57,6 +57,7 @@ function fakeData(): PanelData {
     getCustomer: vi.fn(async () => ({ id: ID }) as never),
     addCustomerNote: vi.fn(async () => {}),
     deleteCustomer: vi.fn(async () => {}),
+    deleteOrder: vi.fn(async () => {}),
     listSaleDrafts: vi.fn(async () => empty),
     getSaleDraft: vi.fn(async () => null),
     createSaleDraft: vi.fn(async () => ID),
@@ -119,6 +120,7 @@ describe('autenticación y roles', () => {
     ['POST', '/sale-drafts'],
     ['POST', `/customers/${ID}/delete`],
     ['POST', `/orders/${ID}/payment/paid`],
+    ['POST', `/orders/${ID}/delete`],
   ])('el taller no puede %s %s', async (method, path) => {
     const data = fakeData()
     const { res } = call(method, path, { token: WORKSHOP, body: method === 'GET' ? undefined : {}, data })

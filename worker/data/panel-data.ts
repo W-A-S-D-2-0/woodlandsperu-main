@@ -99,6 +99,8 @@ export interface PanelData {
   addCustomerNote(customerId: string, body: string): Promise<void>
   /** Elimina el cliente con sus cotizaciones, chats y pedidos cancelados; falla si tiene pedidos sin cancelar. */
   deleteCustomer(id: string): Promise<void>
+  /** Elimina un pedido de prueba o que no se hará (lo cancela antes si sigue activo); falla si ya salió del taller o está pagado. */
+  deleteOrder(id: string): Promise<void>
 
   listConversations(status?: string): Promise<ListResponse<ConversationListItem>>
   getConversation(id: string): Promise<ConversationDetail | null>

@@ -246,6 +246,7 @@ export function adminRoutes(
     // Pago por verificar (captura del chat): solo administración, después de revisar la app de Yape o Plin.
     .post('/orders/:id/payment/review', admin, withIdBody(reviewPaymentBody, async (c, d, id, body) => (await d.reviewPayment(id, body.approved), ok(c))))
     .post('/orders/:id/payment/paid', admin, withId(async (c, d, id) => (await d.markOrderPaid(id), ok(c))))
+    .post('/orders/:id/delete', admin, withId(async (c, d, id) => (await d.deleteOrder(id), ok(c))))
     .post('/orders/:id/status', admin, withIdBody(orderStatusBody, async (c, d, id, body) => (await d.setOrderStatus(id, body.status), ok(c))))
     .post('/orders/:id/dispatch', admin, withIdBody(dispatchOrderBody, async (c, d, id, body) => (await d.dispatchOrder(id, body.finalStatus), ok(c))))
     .post('/orders/:id/cancel', admin, withIdBody(cancelOrderBody, async (c, d, id, body) => (await d.cancelOrder(id, body.reason), ok(c))))

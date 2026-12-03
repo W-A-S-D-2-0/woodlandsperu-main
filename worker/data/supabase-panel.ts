@@ -513,6 +513,9 @@ export const createSupabasePanelData: PanelDataFactory = (env, accessToken) => {
     async deleteCustomer(id) {
       await rpc('delete_customer', { p_customer_id: id })
     },
+    async deleteOrder(id) {
+      await rpc('delete_order', { p_order_id: id })
+    },
 
     // Conversaciones
     async listConversations(status) {
