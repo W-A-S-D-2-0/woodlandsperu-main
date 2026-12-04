@@ -718,7 +718,7 @@ describe('POST /api/chat/payment-proof', () => {
     return { ...fake, app }
   }
 
-  it('al elegir Depósito, Teca da la cuenta del BCP, el CCI, el monto y el botón de la constancia', async () => {
+  it('al elegir Depósito, Teca da la cuenta del BCP, el CCI y el monto (sin pedir captura)', async () => {
     const fake = fakeChat()
     const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: withPaymentChoice(scripted({ text: '', call: orderCall })) })
     await send(app, 'Sí, confirmo el pedido')
@@ -728,10 +728,11 @@ describe('POST /api/chat/payment-proof', () => {
     expect(deposit).toContain('BCP, Cuenta corriente en soles: 1946750179024')
     expect(deposit).toContain('CCI (desde otro banco): 00219400675017902499')
     expect(deposit).toContain('• Concepto o referencia: PED-000012')
-    expect(deposit).toContain('Subir captura de pago')
+    expect(deposit).toContain('el equipo verifica el pago')
+    expect(deposit).not.toContain('Subir captura de pago')
   })
 
-  it('al elegir Yape / Plin, Teca da los datos de pago y el botón de la captura', async () => {
+  it('al elegir Yape / Plin, Teca da los datos de pago (sin pedir captura)', async () => {
     const fake = fakeChat()
     const app = createApp({ chatData: () => fake.chat, publicData: () => publicData(), assistantModel: withPaymentChoice(scripted({ text: '', call: orderCall })) })
     await send(app, 'Sí, confirmo el pedido')
@@ -741,7 +742,8 @@ describe('POST /api/chat/payment-proof', () => {
     expect(yape).toContain('• Número: 965 402 725')
     expect(yape).toContain('• Mensaje del pago: PED-000012')
     expect(yape).toContain('PED-000012')
-    expect(yape).toContain('Subir captura de pago')
+    expect(yape).toContain('el equipo verifica el pago')
+    expect(yape).not.toContain('Subir captura de pago')
   })
 
   it('sin un pedido esperando pago lo dice y no registra nada', async () => {
@@ -920,7 +922,7 @@ describe('«Hola, me llamo Hugo» como primer mensaje', () => {
     const res = await app.request('/api/chat/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: TOKEN, message: 'Hola, me llamo Hugo.', greeted: true }) }, { APP_ENV: 'development' } as Env)
     const body = (await res.json()) as ChatResponse
     const reply = body.messages.at(-1)!.body
-    expect(reply).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
+    expect(reply).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla?\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
     expect(reply).not.toMatch(/Soy Teca/)
     expect(body.status).toBe('open')
     expect([...conversations.values()]).toHaveLength(1)
@@ -1043,5 +1045,22 @@ describe('límite por conexión en las lecturas del chat', () => {
       const res = await app.request(path, { headers }, env)
       expect(res.status, path).toBe(429)
     }
+  })
+})
+
+describe('POST /api/chat/address-check', () => {
+  const check = (address: unknown) =>
+    createApp({ chatData: () => fakeChat().chat, publicData: () => publicData() }).request('/api/chat/address-check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address }) }, { APP_ENV: 'development' } as Env)
+
+  it('busca la dirección en OpenStreetMap y responde si existe', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([{ place_id: 1 }]))
+    const res = await check('Av. Ejemplo 123, Lima')
+    expect(await res.json()).toEqual({ found: true })
+    expect(String(fetchSpy.mock.calls[0]![0])).toContain('nominatim.openstreetmap.org')
+    fetchSpy.mockRestore()
+  })
+
+  it('rechaza una dirección vacía o demasiado corta', async () => {
+    expect((await check('Lima')).status).toBe(422)
   })
 })

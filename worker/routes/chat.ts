@@ -1,7 +1,8 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { appointmentBody, appointmentSlotsQuery, chatPollQuery, chatSendBody, chatToken, myOrdersBody, type ChatResponse, type MyOrdersResponse } from '../../shared/api/chat'
+import { addressCheckBody, appointmentBody, appointmentSlotsQuery, chatPollQuery, chatSendBody, chatToken, myOrdersBody, type AddressCheckResponse, type ChatResponse, type MyOrdersResponse } from '../../shared/api/chat'
+import { addressExists } from '../integrations/address-lookup'
 import { ChatDataError, type ChatDataFactory } from '../data/chat-data'
 import type { PublicDataFactory } from '../data/public-data'
 import { handleCustomerMessage, type AssistantModelFactory } from '../services/chat'
@@ -107,6 +108,19 @@ export function chatRoutes(chatData: ChatDataFactory, publicData: PublicDataFact
       if (!file) return fail(c, 404, 'not_found', 'No encontramos la imagen.')
       return imageResponse(file)
     })
+
+    // Dirección de entrega del formulario del pedido: ¿existe? Va por POST para que la dirección no quede en la URL.
+    .post(
+      '/chat/address-check',
+      rateLimit,
+      edgeLimit,
+      bodyLimit({ maxSize: 1024, onError: (c) => fail(c as Context<AppBindings>, 413, 'payload_too_large', 'La solicitud es demasiado grande.') }),
+      async (c) => {
+        const body = await parseBody(c, addressCheckBody)
+        if ('response' in body) return body.response
+        return c.json({ found: await addressExists(body.data.address) } satisfies AddressCheckResponse)
+      },
+    )
 
     // Carrito: los pedidos que este navegador hizo por el chat. Solo los ve quien tiene el token de cada conversación.
     .post(

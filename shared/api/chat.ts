@@ -35,6 +35,14 @@ export interface MyOrdersResponse {
   orders: MyOrder[]
 }
 
+/** Revisar que la dirección de entrega exista (OpenStreetMap). */
+export const addressCheckBody = z.object({ address: z.string().trim().min(6).max(300) })
+
+/** `found`: true si existe, false si no se encontró, null si no se pudo revisar (entonces no se frena el pedido). */
+export interface AddressCheckResponse {
+  found: boolean | null
+}
+
 export const chatSendBody = z.object({
   token: chatToken,
   message: z.string().trim().min(1, 'Escribe un mensaje.').max(CHAT_MESSAGE_MAX, `El mensaje admite hasta ${CHAT_MESSAGE_MAX} caracteres.`),

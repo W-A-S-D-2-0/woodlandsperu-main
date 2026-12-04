@@ -501,7 +501,7 @@ export function quickInfoReply(body: string, catalog: CatalogResponse): string |
 const SMALL_TALK: ReadonlyArray<{ pattern: RegExp; reply: string }> = [
   {
     pattern: /^(hola|holi|holis|hey|buenas|buen dia|buenos dias|buenas tardes|buenas noches)( teca)?$/,
-    reply: '¡Hola! Qué gusto saludarte. Soy Teca, el asistente de Woodland Perú. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa',
+    reply: '¡Hola! Qué gusto saludarte. Soy Teca, el asistente de Woodland Perú. Cuéntame, ¿para qué buscas tu tabla?\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa',
   },
   {
     pattern: /^(muchas |mil )?gracias( teca| por todo| por la ayuda)?$|^gracias,? (eso es todo|era todo)$|^te agradezco$/,
@@ -531,7 +531,7 @@ export function greetingNameReply(history: readonly HistoryMessage[]): string | 
   const first = name.split(/\s+/)[0]!
   const who = `${first.charAt(0).toUpperCase()}${first.slice(1)}`
   // Opciones numeradas: el cliente toca o escribe solo el número (pedido del equipo, 2026-11-07).
-  const ask = 'Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa'
+  const ask = 'Cuéntame, ¿para qué buscas tu tabla?\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa'
   // Si el cliente saludó («Hola, me llamo Hugo»), Teca devuelve el saludo.
   return isGreetingWord(last.body) ? `¡Hola, ${who}! Qué gusto conocerte. ${ask}` : `¡Qué gusto conocerte, ${who}! ${ask}`
 }

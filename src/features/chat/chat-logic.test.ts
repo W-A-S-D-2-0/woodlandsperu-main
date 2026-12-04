@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage } from '../../../shared/api/chat'
 import { chatToken } from '../../../shared/api/chat'
-import { createChatToken, isResumable, lastMessageId, loadChatToken, loadResumable, rememberResumable, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply, parsePaymentRequest, parseDataRequest, withoutDataInstructions, checkCustomerForm, customerFormMessage, parseOrderSummary } from './chat-logic'
+import { createChatToken, isResumable, lastMessageId, loadChatToken, loadResumable, rememberResumable, messageTime, formatSizes, parseBody, photoForModel, typedLength, mergeMessages, splitFlowFooter, startsNewConversation, statusNotice, trailingWarnings, transientMessages, isPlainText, parseRich, chatImage, flowChips, parseProductRows, withoutProductRows, quantityOptions, orderCardMessage, predictChips, numberedOptions, optionChips, resolveNumberReply, parsePaymentRequest, parseDataRequest, withoutDataInstructions, checkCustomerForm, customerFormMessage, parseFormMessage, parseOrderSummary } from './chat-logic'
 import { depositRequestText, paymentChoiceText, paymentRequestText } from '../../content/payment'
 
 describe('resumen del pedido como tarjeta', () => {
@@ -417,6 +417,15 @@ describe('opciones numeradas', () => {
     expect(resolveNumberReply('4', options)).toBe('4')
     expect(resolveNumberReply('quiero dos', options)).toBe('quiero dos')
   })
+
+  it('nombrar casa, trabajo o empresa equivale a tocar esa opción', () => {
+    const options = numberedOptions(body)
+    expect(resolveNumberReply('Quiero para mi casa una tabla', options)).toBe('Para mi casa')
+    expect(resolveNumberReply('es para el TRABAJO', options)).toBe('Para mi trabajo')
+    expect(resolveNumberReply('para mi empresa', options)).toBe('Para mi empresa')
+    expect(resolveNumberReply('casamiento', options)).toBe('casamiento')
+    expect(resolveNumberReply('para mi casa', [])).toBe('para mi casa')
+  })
 })
 
 describe('parsePaymentRequest', () => {
@@ -478,6 +487,26 @@ describe('formulario de datos del pedido', () => {
     expect(checkCustomerForm(values, true)).toEqual({})
   })
 
+  it('el celular tiene 9 dígitos y el correo, una terminación conocida', () => {
+    const errors = (patch: Partial<typeof values>) => Object.keys(checkCustomerForm({ ...values, ...patch }, true))
+    expect(errors({ phone: '98564231455' })).toEqual(['phone'])
+    expect(errors({ phone: '98765432' })).toEqual(['phone'])
+    expect(errors({ phone: '+51 987 654 321' })).toEqual([])
+    expect(errors({ email: 'pedro@gmail.comkksl' })).toEqual(['email'])
+    expect(errors({ email: 'pedro@gmail' })).toEqual(['email'])
+    expect(errors({ email: 'ana@outlook.com' })).toEqual([])
+    expect(errors({ email: 'ventas@empresa.com.pe' })).toEqual([])
+  })
+
+  it('lee lo que envió el formulario para mostrarlo en su tarjeta', () => {
+    expect(parseFormMessage(customerFormMessage(values, false))).toEqual([
+      { label: 'Celular', value: '948467431' },
+      { label: 'Correo', value: 'brigitte@correo.com' },
+      { label: 'Dirección', value: 'Av. General Córdova 431, Miraflores' },
+    ])
+    expect(parseFormMessage('Celular: 948467431\nQuiero cambiar algo')).toBeNull()
+  })
+
   it('envía un dato por línea, con su etiqueta, y sin nombre si ya se dio', () => {
     expect(customerFormMessage(values, true)).toBe('Nombre: Brigitte Giraud\nCelular: 948467431\nCorreo: brigitte@correo.com\nDirección: Av. General Córdova 431, Miraflores')
     expect(customerFormMessage(values, false)).not.toContain('Nombre:')
@@ -492,7 +521,8 @@ describe('retomar un pedido a medias al volver a la página', () => {
   const msg = (role: 'assistant' | 'customer', body: string) => ({ id: 1, role, body, createdAt: '' })
   const TOKEN = 'x'.repeat(32)
 
-  it('solo se retoma un pedido paso a paso o un pago que espera su captura', () => {
+  it('solo se retoma un pedido paso a paso (el pago ya no espera captura)', () => {
+    expect(isResumable(msg('assistant', paymentRequestText('PED-000123', 341)!))).toBe(false)
     expect(isResumable(msg('assistant', '¿Cuántas unidades?\n(Pedido paso a paso · escribe «cancelar» para salir)'))).toBe(true)
     expect(isResumable(msg('assistant', 'Hola, soy Teca.'))).toBe(false)
     expect(isResumable(msg('customer', 'cancelar'))).toBe(false)

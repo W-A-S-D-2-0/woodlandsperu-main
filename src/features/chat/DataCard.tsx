@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import type { AddressCheckResponse } from '../../../shared/api/chat'
+import { apiFetch } from '../../lib/api'
 import { checkCustomerForm, customerFormMessage, type CustomerFormValues } from './chat-logic'
 
 type Field = keyof CustomerFormValues
@@ -10,6 +12,20 @@ const FIELDS: { key: Field; label: string; type: string; inputMode?: 'tel' | 'em
   { key: 'address', label: 'Dirección de entrega', type: 'text', autoComplete: 'street-address', placeholder: 'Ej.: Jr. Lima 123, Lima' },
 ]
 
+/** Los datos ya enviados, en la misma tarjeta donde se llenaron (sin repetirlos como mensaje del cliente). */
+export function DataSummary({ rows }: { rows: { label: string; value: string }[] }) {
+  return (
+    <dl className="mt-3 grid gap-2 rounded-2xl border border-linea bg-marfil p-3 whitespace-normal" aria-label="Tus datos para el pedido">
+      {rows.map((row) => (
+        <div key={row.label} className="grid gap-0.5">
+          <dt className="text-[0.7rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">{row.label}</dt>
+          <dd className="break-words text-carbon">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /**
  * Los datos del pedido en casillas, una por dato, dentro del chat. Enter pasa a la casilla siguiente (no envía a medias) y
  * al final se manda un solo mensaje con un dato por línea, que el pedido paso a paso lee sin confundir nombre y dirección.
@@ -18,14 +34,33 @@ export function DataCard({ withName, onSubmit, onCancel }: { withName: boolean; 
   const fields = FIELDS.filter((f) => withName || f.key !== 'name')
   const [values, setValues] = useState<CustomerFormValues>({ name: '', phone: '', email: '', address: '' })
   const [tried, setTried] = useState(false)
+  const [checking, setChecking] = useState(false)
+  // Dirección que OpenStreetMap no encontró. Si el cliente la deja igual y vuelve a tocar «Continuar», pasa: puede estar bien.
+  const [notFound, setNotFound] = useState<string | null>(null)
   const refs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({})
   const errors = checkCustomerForm(values, withName)
+  const address = values.address.trim()
+  if (!errors.address && notFound === address) errors.address = 'No encontramos esa dirección. Revisa la calle, el número y el distrito; si está bien, toca «Continuar» otra vez.'
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     setTried(true)
-    const first = fields.find((f) => errors[f.key])
+    const first = fields.find((f) => errors[f.key] && !(f.key === 'address' && notFound === address))
     if (first) return refs.current[first.key]?.focus()
+    if (notFound !== address) {
+      setChecking(true)
+      // Si no se pudo revisar (sin conexión, servicio caído), el pedido sigue: no se pierde una venta por eso.
+      const found = await apiFetch<AddressCheckResponse>('/api/chat/address-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+      }).then((r) => r.found, () => null)
+      setChecking(false)
+      if (found === false) {
+        setNotFound(address)
+        return refs.current.address?.focus()
+      }
+    }
     onSubmit(customerFormMessage(values, withName))
   }
 
@@ -39,7 +74,7 @@ export function DataCard({ withName, onSubmit, onCancel }: { withName: boolean; 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 grid gap-3 rounded-2xl border border-linea bg-marfil p-3 whitespace-normal" aria-label="Tus datos para el pedido">
+    <form onSubmit={(e) => void submit(e)} noValidate className="mt-3 grid gap-3 rounded-2xl border border-linea bg-marfil p-3 whitespace-normal" aria-label="Tus datos para el pedido">
       {fields.map((f, index) => {
         const error = tried ? errors[f.key] : undefined
         const id = `pedido-${f.key}`
@@ -76,9 +111,10 @@ export function DataCard({ withName, onSubmit, onCancel }: { withName: boolean; 
       })}
       <button
         type="submit"
-        className="min-h-11 rounded-full bg-nogal px-5 text-sm font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700"
+        disabled={checking}
+        className="min-h-11 rounded-full bg-nogal px-5 text-sm font-semibold text-marfil transition-all duration-200 active:scale-95 hover:bg-madera-700 disabled:opacity-60"
       >
-        Continuar con mi pedido
+        {checking ? 'Revisando tu dirección…' : 'Continuar con mi pedido'}
       </button>
       <button type="button" onClick={onCancel} className="min-h-9 justify-self-center px-3 text-xs font-semibold text-madera-700 underline-offset-4 hover:underline">
         Cancelar pedido

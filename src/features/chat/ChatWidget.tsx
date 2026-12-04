@@ -4,18 +4,17 @@ import { CHAT_MESSAGE_MAX, type ChatMessage, type ChatResponse, type ChatStatus 
 import { chatGreeting } from '../../content/chat-greeting'
 import { AuthedImage } from '../../components/ui/AuthedImage'
 import { WhatsappButton } from '../../components/ui/WhatsappButton'
-import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
+import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PAYMENT_CHOICE_LABEL } from '../../content/payment'
 import { ApiError, apiFetch } from '../../lib/api'
-import { chatImage, createChatToken, flowChips, isResumable, loadResumable, rememberResumable, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseDataRequest, parseOrderSummary, parsePaymentRequest, parseProductRows, predictChips, type ProductRow, splitFlowFooter, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutDataInstructions, withoutProductRows } from './chat-logic'
+import { chatImage, createChatToken, flowChips, isResumable, loadResumable, rememberResumable, lastMessageId, mergeMessages, messageTime, numberedOptions, type NumberedOption, optionChips, parseBody, parseDataRequest, parseFormMessage, parseOrderSummary, parsePaymentRequest, parseProductRows, predictChips, type ProductRow, splitFlowFooter, resolveNumberReply, startsNewConversation, statusNotice, trailingWarnings, transientMessages, withoutDataInstructions, withoutProductRows } from './chat-logic'
 import { ChatBody } from './ChatBody'
 import { ChatChips } from './ChatChips'
-import { DataCard } from './DataCard'
+import { DataCard, DataSummary } from './DataCard'
 import { OrderCard } from './OrderCard'
 import { OPEN_CHAT_EVENT, ORDER_MODEL_EVENT, selectModel, type OrderModel } from './open-chat'
 import { GUIDES, glideTo, guideValue, parseGuideValue, type GuideId } from './site-guide'
 import { isOrderCreatedMessage, rememberOrderToken } from '../orders/my-orders'
 
-const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const POLL_MS = 6000
 const TEASER_DELAY_MS = 6000
 const CATALOG_SELECTOR = '[aria-labelledby="catalog-pan-title"]'
@@ -67,14 +66,6 @@ function Avatar({ size = 'size-10', pulse = false }: { size?: string; pulse?: bo
   )
 }
 
-function ClipIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m21 11-8.6 8.6a5 5 0 0 1-7.1-7.1l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.3-8.3" />
-    </svg>
-  )
-}
-
 function TypingDots() {
   return (
     <span className="inline-flex items-center gap-1 py-1" aria-hidden="true">
@@ -99,7 +90,6 @@ export function ChatWidget() {
   const [typingId, setTypingId] = useState<number | null>(null)
   const [away, setAway] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [status, setStatus] = useState<ChatStatus>('open')
   const [text, setText] = useState('')
@@ -107,10 +97,6 @@ export function ChatWidget() {
   // Mensaje ya enviado a la espera de respuesta: se ve al instante en la conversación.
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Captura del pago en camino al servidor.
-  const [uploading, setUploading] = useState(false)
-  // Vista previa de la captura mientras se sube.
-  const [preview, setPreview] = useState<string | null>(null)
   const tokenRef = useRef<string | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const lastIdRef = useRef(0)
@@ -269,42 +255,6 @@ export function ChatWidget() {
     }
   }
 
-  // Captura del pago: se sube al servidor, que deja el pedido pagado y responde en el chat.
-  async function uploadProof(file: File) {
-    if (uploading || sending) return
-    if (!file.type.startsWith('image/')) {
-      setError('Sube la captura como imagen (JPG, PNG o WebP).')
-      return
-    }
-    if (file.size > PROOF_MAX_BYTES) {
-      setError('La imagen es muy pesada (máximo 5 MB).')
-      return
-    }
-    setError(null)
-    setUploading(true)
-    setPreview(URL.createObjectURL(file))
-    sendingRef.current = true
-    try {
-      const form = new FormData()
-      form.set('token', token())
-      form.set('file', file)
-      const res = await apiFetch<ChatResponse>('/api/chat/payment-proof', { method: 'POST', body: form })
-      setStatus(res.status)
-      setMessages((current) => mergeMessages(current, res.messages))
-      setTypingId(res.messages.filter((m) => m.role === 'assistant').at(-1)?.id ?? null)
-    } catch (err) {
-      setError(err instanceof ApiError && err.status !== 0 ? err.message : 'No pude subir la captura. Revisa tu conexión e inténtalo de nuevo.')
-    } finally {
-      sendingRef.current = false
-      setUploading(false)
-      setPreview((url) => {
-        if (url) URL.revokeObjectURL(url)
-        return null
-      })
-      if (fileRef.current) fileRef.current.value = ''
-    }
-  }
-
   // Desde cualquier botón de la web se abre el chat, a veces con el primer mensaje ya escrito.
   const onScroll = () => {
     const list = listRef.current
@@ -391,20 +341,16 @@ export function ChatWidget() {
   // Atajos de respuesta: al comenzar, y «Sí/No» cuando el asistente pregunta eso.
   const last = messages.at(-1)
   const inFlow = !!last && last.body.includes('Pedido paso a paso')
-  // Teca pidió el pago y espera la captura: el botón para subirla se destaca.
-  const awaitingProof = !uploading && !!last && last.role !== 'customer' && last.body.includes(PROOF_BUTTON_LABEL)
-  // Si el pedido de pago se ve como tarjeta, su botón ya está ahí: no se repite abajo.
-  const proofInCard = awaitingProof && !!parsePaymentRequest(last.body)
   // La pregunta de los modelos se contesta en la tarjeta del pedido (modelo, cantidad y grabado), no con botones.
   // Si el cliente eligió en el catálogo, su tarjeta ya está abierta: no se repite la de la lista.
-  const orderRows = !orderDraft && !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
+  const orderRows = !orderDraft && !pending && inFlow && last && last.role !== 'customer' ? parseProductRows(last.body) : null
   // Los datos del pedido (celular, correo, dirección) se llenan en casillas, no en un solo mensaje.
-  const dataRequest = !pending && !uploading && inFlow && last && last.role !== 'customer' ? parseDataRequest(last.body) : null
+  const dataRequest = !pending && inFlow && last && last.role !== 'customer' ? parseDataRequest(last.body) : null
   // Opciones numeradas a la vista: las del inicio o las que Teca acaba de ofrecer (fuera del pedido paso a paso).
   const numbered = !last ? [] : last.role !== 'customer' && !inFlow && !orderRows ? withCatalogJump(numberedOptions(last.body)) : []
   // El resumen del pedido trae sus propios botones de pago: no se repiten abajo.
   const summaryButtons = !!last && last.role !== 'customer' && inFlow && !!parseOrderSummary(splitFlowFooter(last.body).text)?.paysNow
-  const chips = pending || uploading || awaitingProof || orderRows || dataRequest || summaryButtons
+  const chips = pending || orderRows || dataRequest || summaryButtons
     ? []
     : !last
       ? []
@@ -422,10 +368,17 @@ export function ChatWidget() {
         : last.role !== 'customer' && !inFlow
           ? predictChips(messages)
           : []
-  const rowChips = pending || uploading || orderDraft ? [] : chips
+  const rowChips = pending || orderDraft ? [] : chips
   const notice = statusNotice(status)
   // El servidor guarda el saludo en la conversación: no se muestra dos veces.
-  const shown = [GREETING, ...messages.filter((m) => m.body !== GREETING.body)]
+  // Con la tabla ya elegida en el catálogo, la pregunta de los modelos sobra: la reemplaza su tarjeta.
+  const shown = [GREETING, ...messages.filter((m) => m.body !== GREETING.body)].filter((m) => !(orderDraft && m.id === last?.id && parseProductRows(m.body)))
+  // Los datos que el cliente envió en el formulario se ven en su tarjeta, bajo el pedido de datos: no como mensaje aparte.
+  const formReply = (i: number) => {
+    const next = shown[i + 1]
+    return parseFormMessage(next ? (next.role === 'customer' ? next.body : '') : (pending ?? ''))
+  }
+  const isFormAnswer = (i: number) => shown[i]!.role === 'customer' && i > 0 && !!parseDataRequest(shown[i - 1]!.body) && !!parseFormMessage(shown[i]!.body)
 
   return (
     <div className="fixed right-4 bottom-4 z-40 sm:right-6 sm:bottom-6">
@@ -466,13 +419,13 @@ export function ChatWidget() {
 
           <div className="relative flex min-h-0 flex-1 flex-col">
           <ol ref={listRef} className="grid flex-1 content-start gap-2.5 overflow-y-auto bg-[radial-gradient(circle_at_top,var(--color-beige)_0%,var(--color-marfil)_70%)] p-4" aria-live="polite" aria-label="Conversación" onScroll={onScroll}>
-            {/* Con la tabla ya elegida en el catálogo, la pregunta de los modelos sobra: la reemplaza su tarjeta. */}
-            {shown.filter((m) => !(orderDraft && m.id === last?.id && parseProductRows(m.body))).map((m) => (
+            {shown.map((m, i) => isFormAnswer(i) ? null : (
               <li key={m.id} className={`${m.role !== 'customer' && (parseBody(m.body).some((b) => b.kind !== 'text') || parsePaymentRequest(m.body)) ? 'w-full max-w-full' : 'max-w-[85%]'} rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${bubble[m.role] ?? bubble.system}`}>
                 {m.role === 'staff' && <span className="mb-0.5 block text-[0.7rem] font-semibold tracking-[0.08em] text-madera-700 uppercase">Equipo Woodland</span>}
-                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : m.id === last?.id && dataRequest ? withoutDataInstructions(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !uploading && !dataRequest ? () => void submit(undefined, 'cancelar') : undefined} onUpload={m.id === last?.id && awaitingProof ? () => fileRef.current?.click() : undefined} onAddMore={addMore} />}
+                {m.role === 'customer' ? m.body : <ChatBody body={parseProductRows(m.body) ? withoutProductRows(m.body) : (m.id === last?.id && dataRequest) || (parseDataRequest(m.body) && formReply(i)) ? withoutDataInstructions(m.body) : m.body} typing={m.id === typingId} onAsk={(message) => void submit(undefined, message)} onSeeAll={catalogOnPage ? seeCatalog : undefined} onCancel={m.id === last?.id && !pending && !dataRequest ? () => void submit(undefined, 'cancelar') : undefined} onAddMore={addMore} />}
                 {m.id === last?.id && orderRows && <OrderCard rows={orderRows} onSubmit={(message) => void submit(undefined, message)} onEngrave={engraveIn} />}
                 {m.id === last?.id && dataRequest && <DataCard withName={dataRequest.withName} onSubmit={(message) => void submit(undefined, message)} onCancel={() => void submit(undefined, 'cancelar')} />}
+                {m.role !== 'customer' && parseDataRequest(m.body) && formReply(i) && <DataSummary rows={formReply(i)!} />}
                 {m.attachment && (
                   <div className="mt-2">
                     <AuthedImage cacheKey={`${tokenRef.current}:${m.id}`} alt="Captura de tu pago" load={() => chatImage(m.id, token())} />
@@ -481,7 +434,7 @@ export function ChatWidget() {
                 {messageTime(m.createdAt) && <time dateTime={m.createdAt} className={`mt-1 block text-[0.65rem] ${m.role === 'customer' ? 'text-beige/70' : 'text-carbon-600'}`}>{messageTime(m.createdAt)}</time>}
               </li>
             ))}
-            {orderDraft && !pending && !uploading && (
+            {orderDraft && !pending && (
               <li className={`w-full max-w-full rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${bubble.assistant}`}>
                 Elegiste la tabla <strong className="font-semibold text-nogal">{orderDraft[0]!.product}</strong>. {orderDraft.length > 1 ? 'Elige la medida, cuántas tablas quieres' : 'Dime cuántas tablas quieres'} y si la prefieres con grabado.
                 <OrderCard
@@ -495,20 +448,9 @@ export function ChatWidget() {
                 />
               </li>
             )}
-            {uploading && (
-              <>
-                <li className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${bubble.customer}`}>
-                  📎 Subiendo tu captura…
-                  {preview && <img src={preview} alt="Tu captura" className="mt-2 max-h-40 max-w-full rounded-xl object-contain" />}
-                </li>
-                <li className={`rounded-2xl px-3.5 py-2 ${bubble.assistant}`} aria-label="Teca está revisando tu pago">
-                  <TypingDots />
-                </li>
-              </>
-            )}
             {pending && (
               <>
-                <li className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${bubble.customer}`}>{pending}</li>
+                {!parseFormMessage(pending) && <li className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${bubble.customer}`}>{pending}</li>}
                 <li className={`rounded-2xl px-3.5 py-2 ${bubble.assistant}`} aria-label="Teca está escribiendo">
                   <TypingDots />
                 </li>
@@ -536,19 +478,6 @@ export function ChatWidget() {
             else void submit(undefined, q)
           }} />}
 
-          {awaitingProof && !proofInCard && (
-            <div className="animate-chip-in border-t border-linea px-3 pt-3">
-              <button
-                type="button"
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-brasa px-4 py-2.5 text-sm font-semibold text-nogal-800 shadow-sm transition-colors hover:bg-ambar"
-                onClick={() => fileRef.current?.click()}
-              >
-                <ClipIcon />
-                {PROOF_BUTTON_LABEL}
-              </button>
-            </div>
-          )}
-
           {notice && <p className="border-t border-linea bg-madera/10 px-4 py-2 text-xs">{notice}</p>}
           {error && (
             <div role="alert" className="flex animate-chip-in items-center justify-between gap-3 border-t border-madera-700/40 bg-madera-700/10 px-4 py-2 text-xs">
@@ -560,28 +489,6 @@ export function ChatWidget() {
           )}
 
           <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2 border-t border-linea p-3">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void uploadProof(file)
-              }}
-            />
-            <button
-              type="button"
-              aria-label={PROOF_BUTTON_LABEL}
-              title={PROOF_BUTTON_LABEL}
-              disabled={uploading || sending}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-linea bg-white text-nogal transition-all duration-200 hover:scale-105 hover:bg-beige active:scale-95 disabled:scale-100 disabled:opacity-40"
-              onClick={() => fileRef.current?.click()}
-            >
-              <ClipIcon />
-            </button>
             <label className="grid flex-1">
               <span className="sr-only">Tu mensaje</span>
               <textarea
@@ -589,7 +496,7 @@ export function ChatWidget() {
                 className="max-h-28 min-h-11 w-full resize-none rounded-2xl border border-linea bg-white px-3.5 py-2.5 text-sm transition-shadow focus-visible:border-madera focus-visible:shadow-[0_0_0_3px_rgb(181_112_58/0.18)]"
                 rows={1}
                 maxLength={CHAT_MESSAGE_MAX}
-                placeholder={awaitingProof ? '📎 Sube aquí tu captura' : 'Escríbele a Teca…'}
+                placeholder="Escríbele a Teca…"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {

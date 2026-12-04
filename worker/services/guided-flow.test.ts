@@ -135,7 +135,7 @@ describe('pedido paso a paso sin IA', () => {
     expect(parseCustomerData('Nombre: Luis Rojas\nCorreo: luis@acme.pe\nCelular: +51 999 888 777\nDirección: Av. Perú 456, Lima')).toEqual({
       name: 'Luis Rojas',
       email: 'luis@acme.pe',
-      phone: '+51999888777',
+      phone: '999888777',
       address: 'Av. Perú 456, Lima',
     })
     expect(parseCustomerData('Soy María Ríos, maria@x.com, 987 654 321, Calle Los Pinos 25 Mz B, San Martín')).toMatchObject({
@@ -182,7 +182,8 @@ describe('pedido paso a paso sin IA', () => {
       })
     const turn = await run(YAPE)
     expect(turn.order?.code).toBe('PED-000001')
-    expect(turn.reply).toContain('Subir captura de pago')
+    expect(turn.reply).toContain('el equipo verifica el pago')
+    expect(turn.reply).not.toContain('Subir captura de pago')
     expect(turn.reply).toContain('• Mensaje del pago: PED-000001')
     expect(turn.reply).not.toContain('¿Cómo quieres pagar?')
     // Mensaje corto: el aviso de plazos y de seguimiento no se repite junto a los datos de pago.
@@ -384,8 +385,8 @@ describe('saludo junto con el nombre', () => {
 
   it('Teca devuelve el saludo y usa el nombre', () => {
     const greeting = { role: 'assistant' as const, body: '¡Hola! Soy Teca. Para empezar, ¿cómo te llamas?' }
-    expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola, me llamo Hugo.' }])).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
-    expect(greetingNameReply([greeting, { role: 'customer', body: 'Ana' }])).toBe('¡Qué gusto conocerte, Ana! Cuéntame, ¿para qué buscas tu tabla? Toca una opción o escribe su número:\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
+    expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola, me llamo Hugo.' }])).toBe('¡Hola, Hugo! Qué gusto conocerte. Cuéntame, ¿para qué buscas tu tabla?\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
+    expect(greetingNameReply([greeting, { role: 'customer', body: 'Ana' }])).toBe('¡Qué gusto conocerte, Ana! Cuéntame, ¿para qué buscas tu tabla?\n1. Para mi casa\n2. Para mi trabajo\n3. Para mi empresa')
     expect(greetingNameReply([greeting, { role: 'customer', body: 'Hola' }])).toBe('¡Hola! Qué gusto saludarte. Para empezar, ¿cómo te llamas?')
     expect(greetingNameReply([greeting, { role: 'customer', body: 'Gracias' }])).toBeNull()
   })

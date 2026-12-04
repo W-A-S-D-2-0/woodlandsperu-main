@@ -44,17 +44,17 @@ export function paymentChatText(code?: string, amount?: number): string | null {
   return lines ? `Para pagar: ${lines.join(' ')}` : null
 }
 
-/** Nombre del botón del chat para adjuntar la captura del pago. El widget lo reconoce en la respuesta de Teca. */
+/** Botón de la captura del pago. La web ya no lo muestra; solo lo nombra el servicio antiguo de capturas (payment-proof). */
 export const PROOF_BUTTON_LABEL = 'Subir captura de pago'
 
 /**
- * Pago inmediato de un pedido del chat (precio ya conocido): monto completo por Yape y subida de la captura.
- * Null si no hay número cargado.
+ * Pago inmediato de un pedido del chat (precio ya conocido): monto completo por Yape. El cliente no sube captura: el equipo
+ * revisa sus cuentas y marca el pago en el panel (pedido de Brigitte, 2026-12-04). Null si no hay número cargado.
  */
 export function paymentRequestText(code: string, amount: number): string | null {
   if (!paymentConfigured()) return null
   const holder = yapePlin.holder ? ` (${yapePlin.holder.trim()})` : ''
-  return `Paga ahora por Yape o Plin:\n\n• Monto: S/ ${amount.toFixed(2)}\n• Número: ${yapePlin.number!.trim()}${holder}\n• Mensaje del pago: ${code}\n\nToca «${PROOF_BUTTON_LABEL}» para subir la constancia de pago; el equipo verifica el pago y te confirma tu pedido por aquí.`
+  return `Paga ahora por Yape o Plin:\n\n• Monto: S/ ${amount.toFixed(2)}\n• Número: ${yapePlin.number!.trim()}${holder}\n• Mensaje del pago: ${code}\n\nCuando pagues, el equipo verifica el pago y te confirma tu pedido por aquí.`
 }
 
 /** Pregunta con la que Teca ofrece las formas de pago al registrar el pedido. El widget la reconoce y muestra los botones. */
@@ -96,11 +96,11 @@ export function bankAccountTails(): string[] {
 
 export const depositConfigured = (): boolean => bankAccounts.length > 0
 
-/** Pago inmediato por depósito o transferencia: monto, cuentas y subida de la constancia. Null si no hay cuentas cargadas. */
+/** Pago inmediato por depósito o transferencia: monto y cuentas. Null si no hay cuentas cargadas. */
 export function depositRequestText(code: string, amount: number): string | null {
   if (!depositConfigured()) return null
   const accounts = bankAccounts.map((a) => `• ${a.bank}, ${a.type}: ${a.number}\n• CCI (desde otro banco): ${a.cci}`).join('\n')
-  return `Paga por depósito o transferencia:\n\n• Monto: S/ ${amount.toFixed(2)}\n${accounts}\n• Concepto o referencia: ${code}\n\nToca «${PROOF_BUTTON_LABEL}» para subir la constancia del depósito o la transferencia; el equipo verifica el pago y te confirma tu pedido por aquí.`
+  return `Paga por depósito o transferencia:\n\n• Monto: S/ ${amount.toFixed(2)}\n${accounts}\n• Concepto o referencia: ${code}\n\nCuando pagues, el equipo verifica el pago y te confirma tu pedido por aquí.`
 }
 
 /** Cierre del pedido: las dos formas de pago. */

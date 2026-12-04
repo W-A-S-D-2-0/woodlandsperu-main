@@ -3,7 +3,8 @@ import { endsOperation, isGreetingWord } from '../../content/chat-greeting'
 import { guideChip } from './site-guide'
 import { modelPhotos, type ModelPhoto } from '../../content/model-photos'
 import { parseMarkerLine, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
-import { PAYMENT_CHOICE_LABEL, PROOF_BUTTON_LABEL } from '../../content/payment'
+import { PAYMENT_CHOICE_LABEL } from '../../content/payment'
+import { isValidEmail, normalizePhone } from './contact-rules'
 
 /** Lógica del widget de chat. Sin React: se prueba sola. */
 
@@ -38,9 +39,9 @@ const RESUME_MAX_MS = 2 * 86_400_000
 
 type ResumeStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
 
-/** ¿La conversación quedó a medias en algo que se perdería al salir? Un pedido paso a paso o un pago esperando su captura. */
+/** ¿La conversación quedó a medias en algo que se perdería al salir? Un pedido paso a paso. */
 export function isResumable(last: ChatMessage | undefined): boolean {
-  return !!last && last.role !== 'customer' && (splitFlowFooter(last.body).inFlow || last.body.includes(PROOF_BUTTON_LABEL))
+  return !!last && last.role !== 'customer' && splitFlowFooter(last.body).inFlow
 }
 
 /** Guarda (o borra) la conversación para retomarla si el cliente sale de la página o se le recarga. */
@@ -428,10 +429,14 @@ export function optionChips(options: NumberedOption[]): Chip[] {
   return options.map((o) => ({ label: `${o.n} · ${o.text}`, value: o.value ?? o.text }))
 }
 
-/** Si el cliente escribe solo el número de una opción («2»), se envía el texto de esa opción. */
+/**
+ * Si el cliente escribe solo el número de una opción («2»), se envía el texto de esa opción. Si Teca preguntó para qué
+ * es la tabla, nombrar casa, trabajo o empresa («Quiero para mi casa una tabla») equivale a tocar esa opción.
+ */
 export function resolveNumberReply(message: string, options: NumberedOption[]): string {
   const n = message.trim().replace(/[.)]$/, '')
-  const option = options.find((o) => o.n === n)
+  const use = message.length <= 80 ? message.toLowerCase().match(/\b(casa|trabajo|empresa)\b/)?.[1] : undefined
+  const option = options.find((o) => o.n === n) ?? (use ? options.find((o) => o.text.toLowerCase() === `para mi ${use}`) : undefined)
   return option ? (option.value ?? option.text) : message
 }
 
@@ -518,10 +523,17 @@ export function withoutDataInstructions(body: string): string {
 export function checkCustomerForm(values: CustomerFormValues, withName: boolean): Partial<Record<keyof CustomerFormValues, string>> {
   const errors: Partial<Record<keyof CustomerFormValues, string>> = {}
   if (withName && (values.name.trim().length < 2 || !/\p{L}/u.test(values.name))) errors.name = 'Escribe tu nombre completo.'
-  if (!/^\+?[0-9]{7,15}$/.test(values.phone.replace(/[\s()-]/g, ''))) errors.phone = 'Escribe un celular válido, por ejemplo 987654321.'
-  if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(values.email.trim())) errors.email = 'Escribe un correo válido, por ejemplo nombre@correo.com.'
+  if (!normalizePhone(values.phone)) errors.phone = 'El celular tiene 9 dígitos, por ejemplo 987654321.'
+  if (!isValidEmail(values.email)) errors.email = 'Escribe un correo válido, por ejemplo nombre@gmail.com.'
   if (values.address.trim().length < 6 || !/\p{L}/u.test(values.address)) errors.address = 'Escribe la dirección completa: calle, número, distrito y ciudad.'
   return errors
+}
+
+/** Las líneas del mensaje que envió el formulario de datos («Celular: …»), para mostrarlas en su tarjeta; null si es otro mensaje. */
+export function parseFormMessage(body: string): { label: string; value: string }[] | null {
+  const rows = body.split('\n').map((line) => line.match(/^(Nombre|Celular|Correo|Dirección): (.+)$/))
+  if (rows.length < 3 || rows.some((m) => !m)) return null
+  return rows.map((m) => ({ label: m![1]!, value: m![2]! }))
 }
 
 /** El mensaje que envía el formulario: un dato por línea, con su etiqueta. Así el servidor no confunde un dato con otro. */
@@ -529,7 +541,7 @@ export function customerFormMessage(values: CustomerFormValues, withName: boolea
   const one = (value: string) => value.replace(/\s+/g, ' ').trim()
   return [
     withName ? `Nombre: ${one(values.name)}` : null,
-    `Celular: ${values.phone.replace(/[\s()-]/g, '')}`,
+    `Celular: ${normalizePhone(values.phone) ?? values.phone.trim()}`,
     `Correo: ${one(values.email)}`,
     `Dirección: ${one(values.address)}`,
   ]
@@ -544,7 +556,7 @@ export interface PaymentRequest {
   code: string | null
   /** Las viñetas «Monto: S/ …», «Número: …», etc. tal como las escribe Teca. */
   rows: { label: string; value: string }[]
-  /** Lo que sigue a los datos: cómo subir la constancia y que el equipo confirma el pedido. */
+  /** Lo que sigue a los datos: que el equipo verifica el pago y confirma el pedido. */
   note: string
 }
 
@@ -555,7 +567,6 @@ const PAYMENT_HEAD = /Paga (ahora por Yape o Plin|por depósito o transferencia)
  * Solo reacomoda lo que el mensaje ya dice: no agrega montos, números ni estados.
  */
 export function parsePaymentRequest(body: string): PaymentRequest | null {
-  if (!body.includes(PROOF_BUTTON_LABEL)) return null
   const start = body.search(PAYMENT_HEAD)
   if (start < 0) return null
   const rest = body.slice(start)

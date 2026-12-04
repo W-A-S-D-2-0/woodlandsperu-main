@@ -1,3 +1,5 @@
+import { isValidEmail, normalizePhone } from '../../src/features/chat/contact-rules'
+
 /** Los datos de quien compra, leídos de un solo mensaje. */
 export interface CustomerData {
   name?: string
@@ -25,10 +27,10 @@ function parseLabeledLines(raw: string): CustomerData | null {
     if (tag.startsWith('nombre')) {
       if (/\p{L}/u.test(value)) out.name = value.slice(0, 160)
     } else if (/^(celular|tel)/.test(tag)) {
-      const digits = value.replace(/[\s()-]/g, '')
-      if (/^\+?[0-9]{7,15}$/.test(digits)) out.phone = digits
+      const phone = normalizePhone(value)
+      if (phone) out.phone = phone
     } else if (/^(correo|e-?mail)/.test(tag)) {
-      if (/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(value)) out.email = value.slice(0, 254)
+      if (isValidEmail(value)) out.email = value.slice(0, 254)
     } else if (value.length >= 6 && /\p{L}/u.test(value)) {
       out.address = value.slice(0, 300)
     }
@@ -50,11 +52,11 @@ export function parseCustomerData(raw: string, options: { withName?: boolean } =
   const mobile = rest.match(/(?:\+?51[\s-]?)?9\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/)?.[0]
   const phone = mobile ?? rest.match(/\+?\d[\d\s()-]{5,}\d/)?.[0]
   if (phone) rest = rest.replace(phone, ' ')
-  const digits = phone?.replace(/[\s()-]/g, '')
+  const digits = phone ? normalizePhone(phone) : null
 
   const out: CustomerData = {}
-  if (email) out.email = email.slice(0, 254)
-  if (digits && /^\+?[0-9]{7,15}$/.test(digits)) out.phone = digits
+  if (email && isValidEmail(email)) out.email = email.slice(0, 254)
+  if (digits) out.phone = digits
 
   const label = /^(nombre completo|nombre|direcci[oó]n|dir|correo|e-?mail|celular|tel[eé]fono|tel|cel)\s*:?\s*/i
   const segments = rest

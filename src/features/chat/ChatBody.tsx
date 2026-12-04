@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { brigitte } from '../../content/site'
 import { EngravingBoard } from '../engraving/EngravingBoard'
 import { positionLabel, whatsappUrl, type PreviewMarker, type WhatsappMarker } from '../engraving/preview-marker'
-import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN, PROOF_BUTTON_LABEL } from '../../content/payment'
+import { CHOICE_DEPOSIT, CHOICE_YAPE_PLIN } from '../../content/payment'
 import { paymentStatusText } from '../orders/my-orders'
 import { formatSizes, isPlainText, parseBody, parseOrderSummary, parsePaymentRequest, parseRich, photoForModel, splitFlowFooter, typedLength, type BodyBlock, type OrderSummary, type PaymentRequest } from './chat-logic'
 import { useDragScroll } from './useDragScroll'
@@ -181,9 +181,9 @@ function WhatsappButton({ marker }: { marker: WhatsappMarker }) {
  */
 /**
  * El pedido de pago de Teca como tarjeta: check que se dibuja, el pedido registrado con «Falta pagar», los datos para pagar
- * y el botón para subir la captura. Todo sale del mensaje; el pedido se confirma cuando el equipo verifica el pago.
+ * Todo sale del mensaje; el pedido se confirma cuando el equipo verifica el pago (el cliente no sube captura).
  */
-function PaymentCard({ pay, onUpload }: { pay: PaymentRequest; onUpload?: () => void }) {
+function PaymentCard({ pay }: { pay: PaymentRequest }) {
   return (
     <div className="grid animate-card-pop justify-items-center gap-2.5 rounded-2xl bg-beige/70 px-4 py-4 text-center whitespace-normal">
       <svg viewBox="0 0 48 48" className="size-12 text-selva" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -205,18 +205,6 @@ function PaymentCard({ pay, onUpload }: { pay: PaymentRequest; onUpload?: () => 
         ))}
       </dl>
       {pay.note && <p className="text-xs leading-relaxed text-carbon-600">{pay.note}</p>}
-      {onUpload && (
-        <button
-          type="button"
-          className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-selva px-5 text-sm font-semibold text-marfil shadow-sm transition-all duration-200 hover:bg-nogal active:scale-95"
-          onClick={onUpload}
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-          </svg>
-          {PROOF_BUTTON_LABEL}
-        </button>
-      )}
     </div>
   )
 }
@@ -327,10 +315,10 @@ function OrderSummaryCard({ summary, onAsk, onCancel, onAddMore }: { summary: Or
   )
 }
 
-export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel, onUpload, onAddMore }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void; onUpload?: () => void; onAddMore?: () => void }) {
+export function ChatBody({ body, typing = false, onAsk, onSeeAll, onCancel, onAddMore }: { body: string; typing?: boolean; onAsk?: (message: string) => void; onSeeAll?: () => void; onCancel?: () => void; onAddMore?: () => void }) {
   const { text, inFlow } = splitFlowFooter(body)
   const pay = parsePaymentRequest(text)
-  if (pay) return <PaymentCard pay={pay} onUpload={onUpload} />
+  if (pay) return <PaymentCard pay={pay} />
   const summary = parseOrderSummary(text)
   if (summary) return <OrderSummaryCard summary={summary} onAsk={onAsk} onCancel={inFlow ? onCancel : undefined} onAddMore={onAddMore} />
   return (

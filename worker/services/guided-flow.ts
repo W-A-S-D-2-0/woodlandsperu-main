@@ -5,6 +5,7 @@ import { CANCELLED_TEXT, GREETING_ASK } from '../../src/content/chat-greeting'
 import { detectPaymentChoice, paymentChoiceText, paymentConfigured } from '../../src/content/payment'
 import type { HistoryMessage, ModelOutput } from './assistant'
 import { looksLikeName, parseCustomerData } from './customer-data'
+import { isValidEmail, normalizePhone } from '../../src/features/chat/contact-rules'
 
 export { looksLikeName }
 import { engravingFonts, engravingPositions, motifDescriptions, type EngravingFont, type EngravingPosition } from '../../src/content/engraving'
@@ -323,13 +324,14 @@ function apply(step: Step, raw: string, f: Flow, catalog: CatalogResponse): stri
     }
     case 'email': {
       const email = text.match(/[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+/)?.[0]
-      if (!email) return 'No vi un correo válido (por ejemplo, nombre@correo.com).'
+      if (!email || !isValidEmail(email)) return 'No vi un correo válido (por ejemplo, nombre@gmail.com).'
       f.email = email.slice(0, 254)
       return null
     }
     case 'phone': {
-      const phone = text.match(/\+?\d[\d\s()-]{5,}\d/)?.[0].replace(/[\s()-]/g, '')
-      if (!phone || !/^\+?[0-9]{7,15}$/.test(phone)) return 'No vi un celular válido (por ejemplo, 987654321).'
+      const found = text.match(/\+?\d[\d\s().-]{5,}\d/)?.[0]
+      const phone = found ? normalizePhone(found) : null
+      if (!phone) return 'El celular tiene 9 dígitos (por ejemplo, 987654321). ¿Me lo escribes de nuevo?'
       f.phone = phone
       return null
     }
